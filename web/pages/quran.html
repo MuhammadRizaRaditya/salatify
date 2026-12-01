@@ -2,13 +2,22 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Al-Qur\'an — SALATIFY</title>
+<title>Al-Qur'an — SALATIFY</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Figtree:wght@400;500;600;700&family=Fraunces:wght@600;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../static/css/style.css">
 <link rel="manifest" href="../manifest.json">
 <meta name="theme-color" content="#123F32">
+<style>
+  .ayat-item{padding:14px 0;border-bottom:1px solid rgba(18,63,50,0.12)}
+  .ayat-item:last-child{border-bottom:none}
+  .ayat-no{display:inline-block;min-width:30px;padding:2px 8px;border-radius:999px;background:var(--primary);color:#fff;font-size:0.8rem;font-weight:700;text-align:center;margin-bottom:8px}
+  .ayat-arab{font-family:'Amiri','Traditional Arabic','Scheherazade New',serif;font-size:1.7rem;line-height:2.3;text-align:right;color:var(--text)}
+  .ayat-latin{font-style:italic;color:var(--text-muted);margin-top:6px;font-size:0.92rem}
+  .ayat-id{margin-top:6px;font-size:0.95rem;color:var(--text)}
+  .ayat-play{margin-top:8px;padding:6px 12px;border-radius:999px;border:1px solid rgba(18,63,50,0.2);background:transparent;color:var(--primary);cursor:pointer;font:inherit;font-size:0.85rem;font-weight:600}
+</style>
 </head>
 <body>
 <header>
@@ -26,7 +35,7 @@
     <h2 style="font-size:1.5rem;font-weight:800;color:var(--primary);margin-bottom:6px">Al-Qur'an</h2>
     <p class="section-sub" style="margin-bottom:16px">Daftar surah dan pemutar audio murottal.</p>
     <div class="form-group" style="margin-bottom:16px">
-      <input type="text" id="cari" placeholder="Cari surah..." style="padding:10px 14px;border-radius:10px;border:1px solid rgba(18,63,50,0.16);background:var(--surface);color:var(--text);width:100;font:inherit;font-size:0.95rem">
+      <input type="text" id="cari" placeholder="Cari surah..." style="padding:10px 14px;border-radius:10px;border:1px solid rgba(18,63,50,0.16);background:var(--surface);color:var(--text);width:100%;font:inherit;font-size:0.95rem">
     </div>
     <div id="daftar-surah">
       <!-- diisi JS -->
@@ -34,8 +43,13 @@
     <div id="audio-box" class="card" style="margin-top:20px;display:none">
       <h3 style="font-size:1rem;font-weight:800;color:var(--primary);margin-bottom:8px">Pemutar Audio</h3>
       <div id="audio-judul" style="font-weight:700;margin-bottom:8px"></div>
-      <audio id="audio" controls style="width:100;margin-bottom:8px"></audio>
+      <audio id="audio" controls style="width:100%;margin-bottom:8px"></audio>
+      <div id="audio-status" style="font-size:0.9rem;font-weight:600;margin-bottom:4px"></div>
       <div style="font-size:0.82rem;color:var(--text-muted)">Sumber audio murottal eksternal. Pastikan koneksi internet aktif.</div>
+    </div>
+    <div id="ayat-box" class="card" style="margin-top:20px;display:none">
+      <h3 style="font-size:1rem;font-weight:800;color:var(--primary);margin-bottom:8px">Bacaan Ayat</h3>
+      <div id="ayat-list"></div>
     </div>
   </div>
 </div>
@@ -49,7 +63,7 @@
 
 <div id="salatify-toast" class="toast"></div>
 <script type="module">
-  import { quran } from '/static/js/api.js?v=4';
+  import { quran } from '/static/js/api.js?v=6';
   import { toast, setupNavbar, setupAuthLinks, escapeHtml } from '/static/js/app.js';
   setupNavbar(); setupAuthLinks();
 
@@ -58,6 +72,10 @@
   const elBox = document.getElementById('audio-box');
   const elJudul = document.getElementById('audio-judul');
   const elAudio = document.getElementById('audio');
+  const elStatus = document.getElementById('audio-status');
+  const elAyatBox = document.getElementById('ayat-box');
+  const elAyat = document.getElementById('ayat-list');
+  const audioAyat = new Audio();
 
   async function load(q){
     try{
@@ -67,7 +85,7 @@
         return;
       }
       elDaftar.innerHTML = list.map(s=>
-        `<div class="surah-item btn" style="color:inherit" onclick="pilih(${s.id}, '${escapeHtml(s.nama_latin)}', '${escapeHtml(s.nama_arab)}')">
+        `<div class="surah-item btn" style="color:inherit" data-nomor="${s.nomor}" data-latin="${escapeHtml(s.nama_latin)}" data-arab="${escapeHtml(s.nama_arab)}">
           <div class="no">${s.nomor}</div>
           <div style="flex:1">
             <div class="name">${escapeHtml(s.nama_latin)}</div>
@@ -80,17 +98,80 @@
   }
   load();
   elCari.addEventListener('input', (e)=> load(e.target.value));
+  elDaftar.addEventListener('click', (e)=>{
+    const item = e.target.closest('.surah-item');
+    if(!item) return;
+    pilih(Number(item.dataset.nomor), item.dataset.latin, item.dataset.arab);
+  });
 
-  window.pilih = (id, latin, arab)=>{
+  let sumberAudio = [];
+  let idxSumber = 0;
+  let timerMuat = null;
+
+  function cobaSumber(){
+    clearTimeout(timerMuat);
+    if(idxSumber >= sumberAudio.length){
+      elStatus.textContent = 'Audio tidak dapat dimuat dari semua sumber. Periksa koneksi internet.';
+      toast('Audio tidak dapat diputar.', 'error');
+      return;
+    }
+    elStatus.textContent = 'Memuat audio (sumber ' + (idxSumber+1) + ' dari ' + sumberAudio.length + ')...';
+    elAudio.src = sumberAudio[idxSumber];
+    elAudio.load();
+    // Jika sumber tidak merespons dalam 12 detik, coba sumber berikutnya.
+    timerMuat = setTimeout(()=>{ idxSumber++; cobaSumber(); }, 12000);
+    elAudio.play().catch(()=>{ /* autoplay diblokir browser: pengguna bisa menekan tombol play */ });
+  }
+
+  elAudio.addEventListener('loadedmetadata', ()=>{ clearTimeout(timerMuat); elStatus.textContent = 'Siap diputar.'; });
+  elAudio.addEventListener('playing', ()=>{ clearTimeout(timerMuat); elStatus.textContent = 'Sedang memutar.'; });
+  elAudio.addEventListener('error', ()=>{ idxSumber++; cobaSumber(); });
+
+  async function muatAyat(nomor){
+    elAyatBox.style.display = 'block';
+    elAyat.innerHTML = '<p style="color:var(--text-muted);padding:12px 0">Memuat ayat...</p>';
+    try{
+      const res = await quran.ayat(nomor);
+      elAyat.innerHTML = res.ayat.map(a =>
+        `<div class="ayat-item">
+          <div class="ayat-no">${escapeHtml(String(a.nomor))}</div>
+          <div class="ayat-arab" dir="rtl" lang="ar">${escapeHtml(a.arab)}</div>
+          <div class="ayat-latin">${escapeHtml(a.latin)}</div>
+          <div class="ayat-id">${escapeHtml(a.terjemahan)}</div>
+          ${a.audio && String(a.audio).startsWith('https://') ? `<button class="ayat-play" data-url="${escapeHtml(a.audio)}">▶ Putar ayat</button>` : ''}
+        </div>`
+      ).join('');
+    }catch(err){
+      elAyat.innerHTML = '<p style="color:var(--text-muted);padding:12px 0">' + escapeHtml(err.message || 'Ayat belum dapat dimuat.') + '</p>';
+    }
+  }
+
+  elAyat.addEventListener('click', (e)=>{
+    const tombol = e.target.closest('[data-url]');
+    if(!tombol) return;
+    elAudio.pause();            // hentikan audio surah penuh
+    audioAyat.onerror = ()=> toast('Audio ayat tidak tersedia.', 'error');
+    audioAyat.src = tombol.dataset.url;
+    audioAyat.play().catch(()=>{});
+  });
+  elAudio.addEventListener('play', ()=> audioAyat.pause());
+
+  window.pilih = async (nomor, latin, arab)=>{
     elJudul.textContent = latin + ' — ' + arab;
     elBox.style.display = 'block';
-    // Audio murottal (contoh sumber eksternal legal; ganti URL asli jika tersedia)
-    const url = `https://cdn.jsdelivr.net/aria/mp3/${String(id).padStart(3,'0')}.mp3`;
-    elAudio.src = url;
-    elAudio.load();
-    elAudio.play().catch(()=>{
-      toast('Audio tidak dapat diputar. Sumber audio belum tersedia di sini.');
-    });
+    elAudio.pause();
+    audioAyat.pause();
+    muatAyat(nomor);
+    sumberAudio = []; idxSumber = 0;
+    try{
+      const res = await quran.audio(nomor);
+      sumberAudio = res.sumber || [];
+    }catch(err){
+      elStatus.textContent = 'Gagal mengambil sumber audio: ' + err.message;
+      toast('Gagal mengambil sumber audio.', 'error');
+      return;
+    }
+    cobaSumber();
   };
 </script>
 </body>

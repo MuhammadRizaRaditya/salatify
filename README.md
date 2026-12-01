@@ -173,7 +173,10 @@ SALATIFY sekarang juga memiliki versi website yang dapat diakses melalui browser
 ### Cara Menjalankan Website
 
 Lihat dokumentasi lengkap di `docs/running_local.md`:
-- Backend FastAPI: `cd backend && uvicorn main:app --port 8000`
+- Pengembangan lokal: dari FOLDER UTAMA jalankan `scripts\jalankan_dev.bat`, atau
+  PowerShell: `$env:SALATIFY_ENV="development"; python -m uvicorn backend.main:app --port 8000`
+  (database SQLite otomatis di `backend/salatify_dev.db`; file `.db` sudah di `.gitignore`)
+- Produksi: wajib atur `SALATIFY_SECRET_KEY` dan `DATABASE_URL` (PostgreSQL).
 - Website: Buka `http://127.0.0.1:8000/web/index.html` atau file HTML langsung
 - API Docs: `http://127.0.0.1:8000/docs`
 

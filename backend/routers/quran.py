@@ -9,6 +9,8 @@ from backend.database import get_db
 from backend.models import Surah, FavoriteSurah, User
 from backend.schemas import SurahOut
 from backend.utils.constants import API_QURAN_SURAH
+from backend.services.ayat_service import AyatTidakTersedia, ambil_ayat
+from utils.quran_data import kandidat_audio
 
 router = APIRouter(prefix="/quran", tags=["Al-Qur'an"])
 
@@ -48,6 +50,30 @@ def detail_surah_public(
     )
 
 
+@router.get("/surah/{nomor}/audio")
+def audio_surah(nomor: int):
+    """Endpoint publik: daftar sumber audio murottal untuk satu surah.
+
+    Klien (website) mencoba sumber secara berurutan sampai ada yang berhasil diputar.
+    """
+    sumber = kandidat_audio(nomor)
+    if not sumber:
+        raise HTTPException(status_code=404, detail="Nomor surah harus 1 sampai 114.")
+    return {"nomor": nomor, "sumber": sumber}
+
+
+@router.get("/surah/{nomor}/ayat")
+def ayat_surah(nomor: int):
+    """Endpoint publik: teks Arab, latin, terjemahan, dan audio per ayat."""
+    if not 1 <= nomor <= 114:
+        raise HTTPException(status_code=404, detail="Nomor surah harus 1 sampai 114.")
+    try:
+        ayat = ambil_ayat(nomor)
+    except AyatTidakTersedia as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    return {"nomor": nomor, "jumlah": len(ayat), "ayat": ayat}
+
+
 @router.post("/surah/{surah_id}/favorit")
 def toggle_favorit_surah(
     surah_id: int,
@@ -80,8 +106,9 @@ def ambil_surah_api():
         resp = requests.get(API_QURAN_SURAH, timeout=15)
         resp.raise_for_status()
         data = resp.json()
-        if data.get("status"):
-            return data["data"]
+        hasil = data.get("data")
+        if data.get("status") is not False and hasil:
+            return hasil
         return {"error": "Data surah tidak tersedia dari API."}
     except Exception as exc:
         return {"error": str(exc)}

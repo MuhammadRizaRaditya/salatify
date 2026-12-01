@@ -72,6 +72,8 @@ export const qibla = {
 export const quran = {
   list: (params) => { const qs = new URLSearchParams(params).toString(); return api('/quran/surah' + (qs?'?'+qs:'')); },
   detail: (id) => api('/quran/surah/' + id),
+  audio: (nomor) => api('/quran/surah/' + nomor + '/audio'),
+  ayat: (nomor) => api('/quran/surah/' + nomor + '/ayat'),
   toggleFav: (id) => api('/quran/surah/' + id + '/favorit', { method:'POST' }),
 };
 

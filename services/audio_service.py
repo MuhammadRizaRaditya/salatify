@@ -17,9 +17,13 @@ from sqlalchemy.orm import Session
 from database.db import get_session
 from models.surah import Surah
 from utils.constants import API_QURAN_SURAH_DETAIL
+from utils.quran_data import kandidat_audio
 
-# Kunci qari default dalam data.audioFull equran.id ("01" = Abdullah Al-Juhany).
-DEFAULT_QARI_KEY = "01"
+# Kunci qari default dalam data.audioFull equran.id (terverifikasi: 01 Abdullah Al-Juhany,
+# 02 Abdul Muhsin Al-Qasim, 03 Abdurrahman as-Sudais, 04 Ibrahim Al-Dossari,
+# 05 Misyari Rasyid Al-Afasi, 06 Yasser Al-Dosari). Dipilih 05 agar suaranya sama dengan
+# sumber cadangan di utils/quran_data.py (semuanya Alafasy).
+DEFAULT_QARI_KEY = "05"
 
 # Pesan error dalam bahasa Indonesia.
 ERR_OFFLINE = "Tidak ada koneksi internet. Muatan audio tidak dapat diunduh."
@@ -27,6 +31,7 @@ ERR_TIMEOUT = "Waktu unduhan habis. Coba kembali nanti."
 ERR_CORRUPT = "File audio rusak atau tidak dapat diputar."
 ERR_PLAY = "Gagal memutar audio."
 ERR_NOT_FOUND = "Data surah atau URL audio tidak tersedia."
+ERR_SOURCE = "Sumber audio tidak dapat dijangkau. Coba lagi nanti."
 
 try:  # Kivy tidak tersedia di environment pengembangan tanpa kivy.
     from kivy.core.audio import SoundLoader  # type: ignore
@@ -121,6 +126,25 @@ class AudioService:
         finally:
             session.close()
 
+    def get_audio_candidates(self, nomor_surah: int) -> list:
+        """Daftar URL mp3 yang akan dicoba berurutan.
+
+        Urutan: URL tersimpan di DB / dari equran.id (jika ada), lalu sumber cadangan
+        di utils/quran_data.py. Duplikat dibuang.
+        """
+        hasil = []
+        utama = None
+        try:
+            utama = self.get_audio_url(nomor_surah)
+        except Exception:
+            utama = None
+        if utama:
+            hasil.append(utama)
+        for url in kandidat_audio(nomor_surah):
+            if url not in hasil:
+                hasil.append(url)
+        return hasil
+
     def _fetch_audio_url_from_api(self, nomor_surah: int) -> Optional[str]:
         """Ambil URL mp3 dari equran.id (data.audioFull, qari default)."""
         try:
@@ -151,62 +175,89 @@ class AudioService:
         )
         thread.start()
 
-    def _download_thread(self, nomor_surah: int) -> None:
-        try:
-            url = self.get_audio_url(nomor_surah)
-            if not url:
-                self._run_main(
-                    lambda: self._emit(
-                        "gagal", ERR_NOT_FOUND
-                    )
-                )
-                return
+    def _download_file(self, nomor_surah: int) -> Tuple[bool, Optional[str]]:
+        """Unduh mp3 dengan mencoba setiap sumber berurutan.
 
-            part_path = self.local_path(nomor_surah) + ".part"
-            final_path = self.local_path(nomor_surah)
+        Mengembalikan (berhasil, pesan_error). Menulis ke .part lalu rename setelah
+        selesai agar tidak ada file rusak.
+        """
+        kandidat = self.get_audio_candidates(nomor_surah)
+        if not kandidat:
+            return False, ERR_NOT_FOUND
 
+        part_path = self.local_path(nomor_surah) + ".part"
+        final_path = self.local_path(nomor_surah)
+        jenis_gagal = []  # "timeout" | "koneksi" | "http" | "rusak"
+
+        for url in kandidat:
             try:
-                resp = requests.get(url, timeout=20, stream=True)
+                resp = requests.get(url, timeout=(10, 30), stream=True)
                 resp.raise_for_status()
+                ctype = str((getattr(resp, "headers", None) or {}).get("Content-Type", "")).lower()
+                if ctype.startswith("text/") or "json" in ctype:
+                    jenis_gagal.append("rusak")  # halaman error, bukan audio
+                    continue
                 with open(part_path, "wb") as f:
                     for chunk in resp.iter_content(chunk_size=8192):
                         if chunk:
                             f.write(chunk)
+                if not os.path.isfile(part_path) or os.path.getsize(part_path) == 0:
+                    jenis_gagal.append("rusak")
+                    continue
                 os.replace(part_path, final_path)
+                self._simpan_url_berhasil(nomor_surah, url)
+                return True, None
             except requests.Timeout:
-                self._run_main(
-                    lambda: self._emit("gagal", ERR_TIMEOUT)
-                )
-                return
+                jenis_gagal.append("timeout")
+            except requests.HTTPError:
+                jenis_gagal.append("http")
             except requests.RequestException:
-                self._run_main(
-                    lambda: self._emit("gagal", ERR_OFFLINE)
-                )
-                return
+                jenis_gagal.append("koneksi")
             except Exception:
+                jenis_gagal.append("rusak")
+            finally:
+                if os.path.exists(part_path):
+                    try:
+                        os.remove(part_path)
+                    except Exception:
+                        pass
+
+        if jenis_gagal and all(j == "timeout" for j in jenis_gagal):
+            return False, ERR_TIMEOUT
+        if "http" in jenis_gagal:
+            return False, ERR_SOURCE
+        if "rusak" in jenis_gagal and "koneksi" not in jenis_gagal:
+            return False, ERR_CORRUPT
+        return False, ERR_OFFLINE
+
+    def _simpan_url_berhasil(self, nomor_surah: int, url: str) -> None:
+        """Simpan URL yang terbukti bisa diunduh agar dipakai lebih dulu lain kali."""
+        session = self._db_session()
+        try:
+            surah = session.query(Surah).filter_by(nomor=nomor_surah).first()
+            if surah and surah.audio_url != url:
+                surah.audio_url = url
+                session.commit()
+        except Exception:
+            pass
+        finally:
+            session.close()
+
+    def _download_thread(self, nomor_surah: int) -> None:
+        try:
+            ok, err = self._download_file(nomor_surah)
+            if ok:
                 self._run_main(
-                    lambda: self._emit("gagal", ERR_CORRUPT)
+                    lambda: (
+                        self._downloading.pop(nomor_surah, None),
+                        self._emit("siap"),
+                    )
                 )
-                return
-
-            # Bersihkan sisa .part jika ada.
-            if os.path.exists(part_path):
-                try:
-                    os.remove(part_path)
-                except Exception:
-                    pass
-
-            self._run_main(
-                lambda: (
-                    self._downloading.pop(nomor_surah, None),
-                    self._emit("siap"),
-                )
-            )
+            else:
+                self._run_main(lambda: self._emit("gagal", err))
         except Exception as exc:
             print(f"[AudioService] download thread error: {exc}")
-            self._run_main(
-                lambda: self._emit("gagal", ERR_CORRUPT)
-            )
+            self._run_main(lambda: self._emit("gagal", ERR_CORRUPT))
         finally:
             self._downloading.pop(nomor_surah, None)
 
@@ -220,22 +271,23 @@ class AudioService:
             self._load_and_play(nomor_surah)
             return True
 
-        # Belum terunduh: ambil URL dan unduh, lalu putar saat selesai.
-        url = self.get_audio_url(nomor_surah)
-        if not url:
-            self._emit("gagal", ERR_NOT_FOUND)
-            return False
-
-        self._current_url = url
+        # Belum terunduh: unduh dulu (di thread terpisah), lalu putar saat selesai.
         self._emit("mengunduh...")
 
-        def _selesai_unduh() -> None:
-            if self.is_downloaded(nomor_surah):
+        def _unduh_lalu_putar() -> None:
+            try:
+                ok, err = self._download_file(nomor_surah)
+            except Exception as exc:
+                print(f"[AudioService] play/unduh error: {exc}")
+                ok, err = False, ERR_CORRUPT
+            if self._current_nomor != nomor_surah:
+                return  # pengguna sudah memilih/menghentikan surah lain
+            if ok and self.is_downloaded(nomor_surah):
                 self._load_and_play(nomor_surah)
             else:
-                self._emit("gagal", ERR_OFFLINE)
+                self._run_main(lambda: self._emit("gagal", err or ERR_OFFLINE))
 
-        thread = threading.Thread(target=_selesai_unduh, daemon=True)
+        thread = threading.Thread(target=_unduh_lalu_putar, daemon=True)
         thread.start()
         return True
 

@@ -182,7 +182,10 @@ class TestAudioPlayOffline(unittest.TestCase):
         with patch("services.audio_service.requests.get",
                    side_effect=Exception("tidak ada internet")):
             self.svc.play(1)
-        time.sleep(0.3)
+            # play() bekerja di thread: tunggu (maks. 10 dtk) selama peniru jaringan masih aktif.
+            batas = time.time() + 10
+            while self.svc.status != "gagal" and time.time() < batas:
+                time.sleep(0.05)
         self.assertEqual(self.svc.status, "gagal")
         self.assertIsNotNone(self.svc.error)
         self.assertFalse(self.svc.playing)

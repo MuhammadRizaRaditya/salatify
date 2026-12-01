@@ -3,6 +3,7 @@
 from backend.database import SessionLocal, engine
 from backend import models
 from backend.models import KategoriDoa, Doa, Dzikir, Surah
+from utils.quran_data import SURAH_DATA
 
 DOA_SEED = [
     {"kategori": "sebelum_makan", "judul": "Doa Sebelum Makan",
@@ -91,18 +92,8 @@ DHIKIR_SEED = [
      "jumlah_dianjurkan": 10},
 ]
 
-SURAH_SEED = [
-    (1, "Al-Fatihah", "Al-Fatihah", "Pembuka", 7, "Makkiyah"),
-    (2, "Al-Baqarah", "Al-Baqarah", "Sapi", 286, "Madaniyah"),
-    (3, "Ali 'Imran", "Ali 'Imran", "Keluarga Imran", 200, "Madaniyah"),
-    (4, "An-Nisa'", "An-Nisa'", "Wanita", 176, "Madaniyah"),
-    (5, "Al-Ma'idah", "Al-Ma'idah", "Meja", 120, "Madaniyah"),
-    (6, "Al-An'am", "Al-An'am", "Ternak", 165, "Makkiyah"),
-    (7, "Al-A'raf", "Al-A'raf", "Pagar", 206, "Makkiyah"),
-    (8, "Al-Anfal", "Al-Anfal", "Harta rampasan", 75, "Madaniyah"),
-    (9, "At-Taubah", "At-Taubah", "Tobat", 129, "Madaniyah"),
-    (10, "Yunus", "Yunus", "Yunus", 109, "Makkiyah"),
-]
+# 114 surah lengkap, sumber bersama dengan aplikasi Android (utils/quran_data.py).
+SURAH_SEED = SURAH_DATA
 
 
 def run_seed():
@@ -142,6 +133,12 @@ def run_seed():
                     nomor=nomor, nama_arab=nama_arab, nama_latin=nama_latin,
                     arti=arti, jumlah_ayat=jumlah_ayat, jenis=jenis,
                 ))
+            else:
+                existing.nama_arab = nama_arab
+                existing.nama_latin = nama_latin
+                existing.arti = arti
+                existing.jumlah_ayat = jumlah_ayat
+                existing.jenis = jenis
         db.commit()
         print("Seeder backend selesai.")
     finally:

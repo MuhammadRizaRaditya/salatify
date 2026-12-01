@@ -37,8 +37,20 @@ def _migrate_surah_audio_url(engine) -> None:
         print(f"[Database] migrasi audio_url gagal: {exc}")
 
 
+def _import_models() -> None:
+    """Pastikan semua model terdaftar sebelum create_all (hindari error foreign key
+    'users' tidak ditemukan bila hanya sebagian model yang sudah diimpor)."""
+    import models.user  # noqa: F401
+    import models.doa  # noqa: F401
+    import models.dzikir  # noqa: F401
+    import models.surah  # noqa: F401
+    import models.jadwal_sholat  # noqa: F401
+    import models.pengaturan  # noqa: F401
+
+
 def init_db(app_user_data_dir=None):
     global _engine, _Session
+    _import_models()
     db_path = get_database_path(app_user_data_dir)
     _engine = create_engine(f"sqlite:///{db_path}", echo=False, future=True)
     Base.metadata.create_all(_engine)

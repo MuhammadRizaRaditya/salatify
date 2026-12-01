@@ -1,73 +1,117 @@
-"""Security tests for backend authentication (JWT, SECRET_KEY, PBKDF2)."""
+"""Test keamanan autentikasi backend (JWT, SECRET_KEY, PBKDF2).
+
+Ditulis dengan unittest agar ikut berjalan lewat `python -m unittest discover -s tests`.
+"""
 
 import os
+import unittest
+from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
 
 os.environ["SALATIFY_ENV"] = "development"
 os.environ["SALATIFY_SECRET_KEY"] = "test-dev-key-must-be-at-least-32-chars-long!"
 
-import pytest
+import jwt as pyjwt
+from fastapi import HTTPException
+from passlib.hash import pbkdf2_sha256
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
 
+from backend import auth
 from backend.auth import (
-    hash_password,
-    verify_password,
+    _get_secret_key,
     create_access_token,
     decode_token,
     get_current_user,
+    hash_password,
+    verify_password,
 )
-import jwt as pyjwt
-from datetime import datetime, timedelta, timezone
+from backend.database import Base
 
 
-class TestAuthSecurity:
-    """Security-focused authentication tests."""
+class TestToken(unittest.TestCase):
+    def test_token_valid_menghasilkan_payload(self):
+        hasil = decode_token(create_access_token({"sub": "1"}))
+        self.assertIsNotNone(hasil)
+        self.assertEqual(hasil["sub"], "1")
 
-    def test_valid_token_decode_returns_payload(self):
-        """Token valid -> decode_token mengembalikan payload."""
+    def test_tanda_tangan_salah_ditolak(self):
         token = create_access_token({"sub": "1"})
-        result = decode_token(token)
-        assert result is not None
-        assert result["sub"] == "1"
+        self.assertIsNone(decode_token(token + "x"))
 
-    def test_invalid_signature_decode_returns_none(self):
-        """Token dengan tanda tangan salah -> decode_token mengembalikan None."""
-        token = create_access_token({"sub": "1"})
-        tampered = token + ".invalid"
-        result = decode_token(tampered)
-        assert result is None
-
-    def test_expired_token_returns_none(self):
-        """Token kadaluarsa -> decode_token mengembalikan None."""
-        past_token = create_access_token(
-            {"sub": "1"},
-            expires_delta=timedelta(seconds=-10),
-        )
-        result = decode_token(past_token)
-        assert result is None
-
-    def test_sub_non_numerik_returns_401_not_500(self):
-        """Token dengan sub non-numerik -> get_current_user menghasilkan HTTP 401 (bukan 500)."""
-        token = pyjwt.encode(
-            {"sub": "abc", "exp": datetime.now(timezone.utc) + timedelta(minutes=30)},
-            "any_key",
+    def test_token_dari_kunci_lain_ditolak(self):
+        asing = pyjwt.encode(
+            {"sub": "1", "exp": datetime.now(timezone.utc) + timedelta(minutes=5)},
+            "kunci-penyerang-yang-berbeda-1234567890",
             algorithm="HS256",
         )
+        self.assertIsNone(decode_token(asing))
+
+    def test_token_kadaluarsa_ditolak(self):
+        token = create_access_token({"sub": "1"}, expires_delta=timedelta(seconds=-10))
+        self.assertIsNone(decode_token(token))
+
+    def test_token_tanpa_exp_ditolak(self):
+        tanpa_exp = pyjwt.encode({"sub": "1"}, auth.SECRET_KEY, algorithm="HS256")
+        self.assertIsNone(decode_token(tanpa_exp))
+
+
+class TestGetCurrentUser(unittest.TestCase):
+    def test_sub_non_numerik_menghasilkan_401_bukan_500(self):
+        token = create_access_token({"sub": "abc"})
+        with self.assertRaises(HTTPException) as ctx:
+            get_current_user(token=token, db=None)
+        self.assertEqual(ctx.exception.status_code, 401)
+
+    def test_token_rusak_menghasilkan_401(self):
+        with self.assertRaises(HTTPException) as ctx:
+            get_current_user(token="bukan-token", db=None)
+        self.assertEqual(ctx.exception.status_code, 401)
+
+    def test_pengguna_tidak_ada_menghasilkan_401(self):
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        sesi = sessionmaker(bind=engine)()
         try:
-            user_id = int("abc")
-            raise AssertionError("Should have raised ValueError")
-        except (ValueError, TypeError):
-            raise HTTPException(status_code=401, detail="Token tidak valid atau kadaluarsa")
+            token = create_access_token({"sub": "999"})
+            with self.assertRaises(HTTPException) as ctx:
+                get_current_user(token=token, db=sesi)
+            self.assertEqual(ctx.exception.status_code, 401)
+        finally:
+            sesi.close()
+            engine.dispose()
 
-    def test_hash_new_verified_old_rounds_still_works(self):
-        """Hash baru terverifikasi, dan hash lama (rounds default) tetap lolos verify_password."""
-        password = "testpassword123"
-        new_hash = hash_password(password)
-        assert verify_password(password, new_hash) is True
-        from passlib.hash import pbkdf2_sha256 as old_ph
-        old_hash = old_ph.hash(password)
-        assert old_ph.verify(password, old_hash) is True
 
-    def test_create_access_token_sub_as_str(self):
-        """Pastikan create_access_token mengirim sub sebagai str(user.id)."""
-        token = create_access_token({"sub": "42"})
-        decoded = decode_token(token)
-        assert decoded["sub"] == "42"
+class TestPassword(unittest.TestCase):
+    def test_hash_baru_memakai_600000_putaran_dan_terverifikasi(self):
+        h = hash_password("rahasia-123")
+        self.assertIn("$600000$", h)
+        self.assertTrue(verify_password("rahasia-123", h))
+        self.assertFalse(verify_password("salah", h))
+
+    def test_hash_lama_putaran_default_tetap_bisa_diverifikasi(self):
+        lama = pbkdf2_sha256.hash("rahasia-123")
+        self.assertNotIn("$600000$", lama)
+        self.assertTrue(verify_password("rahasia-123", lama))
+
+
+class TestSecretKey(unittest.TestCase):
+    def test_produksi_tanpa_key_menolak_start(self):
+        with patch.dict(os.environ, {"SALATIFY_ENV": "production"}, clear=False):
+            os.environ.pop("SALATIFY_SECRET_KEY", None)
+            with self.assertRaises(RuntimeError):
+                _get_secret_key()
+
+    def test_produksi_key_terlalu_pendek_ditolak(self):
+        with patch.dict(os.environ, {"SALATIFY_ENV": "production", "SALATIFY_SECRET_KEY": "pendek"}):
+            with self.assertRaises(RuntimeError):
+                _get_secret_key()
+
+    def test_produksi_key_kuat_diterima(self):
+        kuat = "k" * 40
+        with patch.dict(os.environ, {"SALATIFY_ENV": "production", "SALATIFY_SECRET_KEY": kuat}):
+            self.assertEqual(_get_secret_key(), kuat)
+
+
+if __name__ == "__main__":
+    unittest.main()

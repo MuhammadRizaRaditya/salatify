@@ -41,6 +41,7 @@ class SalatifyApp(MDApp):
 
         self.app_data_dir = os.path.abspath(self.user_data_dir)
         init_db(self.app_data_dir)
+        self._isi_data_awal()
 
         self.auth = AuthController(self.app_data_dir)
         self.session = get_session()
@@ -58,6 +59,18 @@ class SalatifyApp(MDApp):
 
         Window.clearcolor = (0.945, 0.957, 0.941, 1)  # #F1F4F5-ish
         Window.softinput_mode = "below_target"
+
+    def _isi_data_awal(self):
+        """Isi doa, dzikir, dan 114 surah ke database lokal (aman dijalankan berulang)."""
+        try:
+            from database.seed import run_seed
+            sesi = get_session()
+            try:
+                run_seed(sesi)
+            finally:
+                sesi.close()
+        except Exception as exc:  # jangan sampai aplikasi crash karena seeder
+            print(f"[Seeder] gagal mengisi data awal: {exc}")
 
     def build(self):
         sm = ScreenManager(transition=NoTransition())

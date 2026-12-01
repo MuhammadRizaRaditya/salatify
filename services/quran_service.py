@@ -14,8 +14,10 @@ class QuranService:
             resp = requests.get(API_QURAN_SURAH, timeout=self.timeout)
             resp.raise_for_status()
             data = resp.json()
-            if not data.get("status"):
+            # equran.id memakai "code"/"message"; jangan mensyaratkan kunci "status".
+            if data.get("status") is False:
                 return None
-            return data["data"]
+            hasil = data.get("data")
+            return hasil if isinstance(hasil, list) and hasil else None
         except Exception:
             return None

@@ -12,3 +12,6 @@ venv/
 .env
 PROGRESS_REPORT.md
 AUDIT_BUNDLE.txt
+backend/.cache/
+
+backend/.cache/
