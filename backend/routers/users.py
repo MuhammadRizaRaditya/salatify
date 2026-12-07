@@ -26,8 +26,8 @@ def change_password(
         raise HTTPException(status_code=400, detail="Tidak tersedia untuk pengguna tamu.")
     if not verify_password(payload.old_password, current_user.password_hash):
         raise HTTPException(status_code=400, detail="Password lama salah.")
-    if len(payload.new_password) < 6:
-        raise HTTPException(status_code=400, detail="Password minimal 6 karakter.")
+    if len(payload.new_password) < 8:
+        raise HTTPException(status_code=400, detail="Password minimal 8 karakter.")
     current_user.password_hash = hash_password(payload.new_password)
     db.commit()
     return {"message": "Password berhasil diubah."}
