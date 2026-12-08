@@ -123,10 +123,10 @@
   const isDark = localStorage.getItem('salatify_tema') === 'gelap';
   if(isDark){ document.body.classList.add('dark'); toggle.classList.add('aktif'); }
   toggle.onclick = ()=>{
-    const dark = !document.body.classList.toggle('dark');
+    const dark = !document.body.classList.contains('dark');
+    document.body.classList.toggle('dark', dark);
     toggle.classList.toggle('aktif', dark);
-    localStorage.setItem('salatify_tema', dark?'gelap':'terang');
-    try{ users.updateSettings({ tema_gelap: dark }); }catch{}
+    localStorage.setItem('salatify_tema', dark ? 'gelap' : 'terang');
   };
 
   // Profil

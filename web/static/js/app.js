@@ -1,6 +1,12 @@
 /* SALATIFY — Shared UI helpers */
 import { getToken, getUser, removeToken, setUser } from './api.js';
 
+// Terapkan tema gelap yang dipilih di Pengaturan, di semua halaman.
+// Modul dijalankan setelah DOM siap, jadi document.body sudah tersedia.
+if(localStorage.getItem('salatify_tema') === 'gelap'){
+  document.body.classList.add('dark');
+}
+
 export function toast(msg, type='success'){
   let el = document.getElementById('salatify-toast');
   if(!el){
