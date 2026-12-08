@@ -33,12 +33,15 @@ body.dark .status-box{background:#1b2a24}
     <a href="/web/dashboard.html" class="brand"><div class="mark">S</div> SALATIFY</a>
     <div class="nav-links"><a href="/web/dashboard.html">Beranda</a><a href="/web/qibla.html" class="active">Arah Kiblat</a></div>
     <div class="nav-actions">
-      <button class="btn btn-icon" id="btn-logout" title="Keluar">🚪</button>
+      <button class="btn btn-icon" id="btn-kembali" title="Kembali ke Dashboard" aria-label="Kembali ke Dashboard">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+      </button>
     </div>
   </nav>
 </header>
 
 <div class="page">
+  <img src="/static/images/banner-kiblat.jpeg" alt="Arah Kiblat" class="page-banner">
   <div style="max-width:420px;margin:0 auto;text-align:center">
     <h2 style="font-size:1.5rem;font-weight:800;color:var(--primary);margin-bottom:6px">Arah Kiblat</h2>
     <p class="section-sub" style="margin-bottom:20px">Arah menuju Ka'bah, Makkah dari lokasi Anda.</p>
@@ -76,8 +79,8 @@ body.dark .status-box{background:#1b2a24}
 <div id="salatify-toast" class="toast"></div>
 <script type="module">
   import { qibla } from '/static/js/api.js?v=4';
-  import { toast, setupNavbar, setupAuthLinks } from '/static/js/app.js';
-  setupNavbar(); setupAuthLinks();
+  import { toast, setupNavbar, setupAuthLinks, setupKembaliDashboard } from '/static/js/app.js';
+  setupNavbar(); setupAuthLinks(); setupKembaliDashboard();
 
   const elJarum = document.getElementById('jarum');
   const elDerajat = document.getElementById('derajat');
