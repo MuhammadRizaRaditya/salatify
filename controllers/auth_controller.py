@@ -5,6 +5,14 @@ from models.user import User
 from utils.security import hash_password, verify_password
 from utils.validators import is_valid_email, is_valid_password, validate_required
 
+# Dummy hash for user enumeration prevention
+# Used to make timing consistent when user doesn't exist
+_dummy_hash = hash_password("dummy")
+
+# Dummy hash for user enumeration prevention
+# Used to make timing consistent when user doesn't exist
+_dummy_hash = hash_password("dummy")
+
 
 class AuthController:
     def __init__(self, app_user_data_dir=None):
@@ -14,6 +22,8 @@ class AuthController:
         self.current_user = None
 
     def register(self, username, email, password):
+        username = username.strip().lower()
+        email = email.strip().lower()
         ok, msg = validate_required(username, "Username")
         if not ok:
             return False, msg
@@ -43,6 +53,7 @@ class AuthController:
         return True, "Registrasi berhasil. Silakan login."
 
     def login(self, username_or_email, password):
+        username_or_email = username_or_email.strip().lower()
         ok, msg = validate_required(username_or_email, "Username/Email")
         if not ok:
             return False, msg
@@ -55,7 +66,13 @@ class AuthController:
             .filter((User.username == username_or_email) | (User.email == username_or_email))
             .first()
         )
-        if not user or not verify_password(password, user.password_hash):
+        if not user:
+            # User tidak ditemukan: tetap jalankan verify_password terhadap hash dummy
+            # agar waktu respons tidak membebani attacker tentang apakah user ada
+            if not verify_password(password, _dummy_hash):
+                return False, "Username/Email atau password salah."
+            return False, "Username/Email atau password salah."
+        if not verify_password(password, user.password_hash):
             return False, "Username/Email atau password salah."
         if not user.is_active:
             return False, "Akun tidak aktif."

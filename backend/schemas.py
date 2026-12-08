@@ -1,8 +1,8 @@
 """Skema Pydantic untuk request/response API SALATIFY."""
 
 from datetime import datetime
-from typing import List, Optional
-from pydantic import BaseModel, EmailStr
+from typing import Any, List, Optional
+from pydantic import BaseModel, EmailStr, root_validator
 
 
 # ---------- Auth ----------
@@ -10,6 +10,25 @@ class UserRegister(BaseModel):
     username: str
     email: str
     password: str
+    confirm_password: Optional[str] = None
+    
+    @root_validator(pre=False, skip_on_failure=True)
+    def check_password_length(cls, values: Any) -> Any:
+        password: str = values.get("password") or ""
+        confirm_password: str | None = values.get("confirm_password")
+        if len(password) < 8:
+            raise ValueError("Password minimal 8 karakter.")
+        # Check for common passwords
+        common_passwords: set[str] = {
+            "12345678", "password", "123456", "qwertyui", "12345", "1234", "123",
+            "admin", "root", "guest", "salatify", "test"
+        }
+        if password.lower() in common_passwords:
+            raise ValueError("Password terlalu umum, gunakan password yang lebih kompleks.")
+        # Check confirm_password: if provided, must match; if not provided, ok for backward compatibility
+        if confirm_password is not None and confirm_password != password:
+            raise ValueError("Password dan confirm_password harus sama.")
+        return values
 
 
 class UserLogin(BaseModel):
