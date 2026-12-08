@@ -43,16 +43,18 @@ class TestGetDatabaseUrl(unittest.TestCase):
                 "postgresql+psycopg2://u:p@h/d",
             )
 
-    def test_produksi_tanpa_database_url_menggunakan_default_lama(self):
-        os.environ.pop("DATABASE_URL", None)
-        os.environ["SALATIFY_ENV"] = "production"
-        self.assertEqual(
-            backend.database.get_database_url(),
-            "postgresql+psycopg2://postgres:postgres@localhost:5432/salatify",
-        )
+    def test_produksi_tanpa_database_url_menolak_start(self):
+        from unittest import mock as _mock
+        with _mock.patch.dict(os.environ, {"SALATIFY_ENV": "production"}, clear=False):
+            os.environ.pop("DATABASE_URL", None)
+            with self.assertRaises(RuntimeError):
+                backend.database.get_database_url()
 
-
-class TestInitDb(unittest.TestCase):
+    def test_development_tanpa_database_url_memakai_sqlite_lokal(self):
+        from unittest import mock as _mock
+        with _mock.patch.dict(os.environ, {"SALATIFY_ENV": "development"}, clear=False):
+            os.environ.pop("DATABASE_URL", None)
+            self.assertTrue(backend.database.get_database_url().startswith("sqlite:///"))
     def test_init_db_operational_error_raise_runtimeerror(self):
         os.environ.pop("DATABASE_URL", None)
         os.environ.pop("SALATIFY_ENV", None)

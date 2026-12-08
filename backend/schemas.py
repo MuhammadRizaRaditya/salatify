@@ -25,7 +25,7 @@ class UserRegister(BaseModel):
         }
         if password.lower() in common_passwords:
             raise ValueError("Password terlalu umum, gunakan password yang lebih kompleks.")
-        # Check confirm_password if provided
+        # Check confirm_password: if provided, must match; if not provided, ok for backward compatibility
         if confirm_password is not None and confirm_password != password:
             raise ValueError("Password dan confirm_password harus sama.")
         return values
