@@ -6,6 +6,7 @@ import secrets
 from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException, status, Response
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 
 from backend.database import get_db
 from backend.models import User
@@ -44,19 +45,23 @@ def register(payload: UserRegister, db: Session = Depends(get_db)):
     if not re.match(EMAIL_REGEX, email):
         raise HTTPException(status_code=400, detail="Format email tidak valid.")
 
-    if db.query(User).filter(User.username == username_lower).first():
-        raise HTTPException(status_code=400, detail="Username sudah digunakan.")
-    if db.query(User).filter(User.email == email_lower).first():
-        raise HTTPException(status_code=400, detail="Email sudah terdaftar.")
-
     user = User(
         username=username_lower,
         email=email_lower,
         password_hash=hash_password(payload.password),
     )
-    db.add(user)
-    db.commit()
-    db.refresh(user)
+    try:
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+    except IntegrityError:
+        db.rollback()
+        # Cek secara eksplisit untuk pesan yang jelas
+        if db.query(User).filter(User.username == username_lower).first():
+            raise HTTPException(status_code=409, detail="Username sudah digunakan.")
+        if db.query(User).filter(User.email == email_lower).first():
+            raise HTTPException(status_code=409, detail="Email sudah terdaftar.")
+        raise HTTPException(status_code=409, detail="Gagal mendaftar: data duplikat.")
     return user
 
 
