@@ -749,3 +749,10 @@ body.dark .tentang-ornament{
   background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.06);
   color: rgba(255,255,255,0.12);
 }
+.page-banner{
+  display:block;
+  width:100%;
+  max-width:300px;
+  margin:0 auto 20px;
+  border-radius:20px;
+}
