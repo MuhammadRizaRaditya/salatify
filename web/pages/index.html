@@ -37,10 +37,10 @@
       <span lang="ar" dir="rtl" class="bismillah" aria-label="Bismillah">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ</span>
       <span class="hero-eyebrow">Pendamping ibadah harian</span>
       <h1>SALATIFY</h1>
-      <p>Smart Islamic Companion — jadwal sholat, arah kiblat, dzikir, doa, dan Al-Qur'an dalam satu aplikasi yang dirancang untuk khusyuk.</p>
+      <p>Smart Islamic Companion — jadwal sholat, arah kiblat, dzikir, doa, dan Al-Qur\'an dalam satu aplikasi yang dirancang untuk khusyuk.</p>
       <div class="hero-actions">
         <a href="/web/login.html" class="btn btn-accent">Mulai Gratis</a>
-        <a href="#fitur" class="btn btn-outline" style="color:#ffffff;border-color:rgba(255,255,255,0.55)">Lihat Fitur</a>
+        <a href="#fitur" class="btn btn-outline">Lihat Fitur</a>
       </div>
     </div>
     <div class="hero-visual hero-load">
@@ -98,7 +98,7 @@
         <div class="feature-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M4 10h16M4 14h16"/></svg>
         </div>
-        <h3>Al-Qur'an</h3>
+        <h3>Al-Qur\'an</h3>
         <p>Daftar 114 surah dan pemutar audio murottal.</p>
       </article>
       <article class="feature-card">
@@ -161,14 +161,8 @@
 
 <div id="salatify-toast" class="toast"></div>
 <script type="module">
-  import { getToken } from '/static/js/api.js';
   import { toast } from '/static/js/app.js';
   window.toast = toast;
-
-  /* Jika sudah login, arahkan ke dashboard, kecuali dibuka dari tombol "Beranda Awal" (?lihat=1). */
-  if(getToken() && !new URLSearchParams(window.location.search).get('lihat')){
-    window.location.href = '/web/dashboard.html';
-  }
 
   /* ---- Hero prayer preview (contoh data, ilustrasi visual) ---- */
   const labels = ['Subuh','Dzuhur','Ashar','Maghrib','Isya'];

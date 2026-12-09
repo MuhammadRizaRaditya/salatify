@@ -81,7 +81,7 @@ class PrayerScreen(Screen):
         pref = self.ctrl.get_preferences()
         lat = pref.latitude if pref else "-6.2"
         lon = pref.longitude if pref else "106.8"
-        metode = pref.metode if pref else "mwml"
+        metode = pref.metode if pref else "kemenag"
         from datetime import datetime
         tanggal = datetime.now().strftime("%Y-%m-%d")
         data = self.ctrl.ambil_jadwal(lat, lon, metode, tanggal)

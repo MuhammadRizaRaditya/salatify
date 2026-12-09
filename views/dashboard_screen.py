@@ -100,7 +100,7 @@ class DashboardScreen(Screen):
 
     def _refresh_jadwal(self):
         from services.location_service import LocationService
-        jadwal = self.ctrl.jadwal_hari_ini("-6.2", "106.8", "mwml")
+        jadwal = self.ctrl.jadwal_hari_ini("-6.2", "106.8", "kemenag")
         for key, widget in [("subuh", self.w_subuh), ("dzuhur", self.w_dzuhur),
                             ("ashar", self.w_ashar), ("maghrib", self.w_maghrib), ("isya", self.w_isya)]:
             widget.text = jadwal.get(key, "--:--")
@@ -117,7 +117,7 @@ class DashboardScreen(Screen):
             return
         self.lbl_jam.text = self.ctrl.jam_digital()
         # perbarui countdown setiap detik
-        jadwal = self.ctrl.jadwal_hari_ini("-6.2", "106.8", "mwml")
+        jadwal = self.ctrl.jadwal_hari_ini("-6.2", "106.8", "kemenag")
         nama, sisa, waktu = self.ctrl.countdown_berikutnya(jadwal)
         if nama and waktu:
             self.lbl_countdown.text = self.ctrl.hitung_countdown(waktu)

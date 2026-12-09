@@ -9,6 +9,37 @@
 <link rel="stylesheet" href="../static/css/style.css">
 <link rel="manifest" href="../manifest.json">
 <meta name="theme-color" content="#123F32">
+<style>
+  /* ---- Jadwal Sholat — lokasi & countdown ---- */
+  .lokasi-section{ display:flex; flex-direction:column; gap:8px; }
+  .lokasi-actions{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .kota-chip{ display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+  .kota-chip button{ font-size:0.82rem; padding:6px 10px; border-radius:20px; border:1px solid var(--border); background:var(--surface); color:var(--text); cursor:pointer; }
+  .kota-chip button:hover{ border-color:var(--primary); background:var(--surface-soft); }
+  #autocomplete-list{
+    position:absolute; z-index:50; background:var(--surface); border:var(--border);
+    border-radius:var(--radius-sm); box-shadow:var(--shadow-lg); max-height:240px; overflow-y:auto;
+    width:100%; display:none; margin-top:4px;
+  }
+  #autocomplete-list .option{ padding:10px 12px; border-bottom:var(--border-soft); cursor:pointer; font-size:0.88rem; }
+  #autocomplete-list .option:last-child{ border-bottom:none; }
+  #autocomplete-list .option:hover, #autocomplete-list .option.selected{ background:var(--surface-soft); }
+  #autocomplete-list .option .nama{ font-weight:700; color:var(--text); }
+  #autocomplete-list .option .wilayah{ font-size:0.78rem; color:var(--text-muted); display:block; margin-top:2px; }
+  .lokasi-info{ margin-top:8px; padding:10px 12px; background:var(--cream-100); border-radius:var(--radius-sm); border:1px solid rgba(14,59,44,0.08); display:flex; flex-direction:column; gap:4px; }
+  .lokasi-info .nama{ font-weight:800; color:var(--primary); }
+  .lokasi-info .koord{ font-size:0.85rem; color:var(--text-muted); font-variant-numeric:tabular-nums; }
+  .lokasi-info .zona{ font-size:0.78rem; color:var(--text-muted); }
+  #lokasi-error{ color:var(--danger); font-size:0.82rem; margin-top:6px; display:none; }
+  .prayer-item.next{ border-color:var(--primary); background:#EAF3EC; }
+  .prayer-item.next .name{ color:var(--primary); }
+  .prayer-item.next .time{ color:var(--primary); }
+  .muatan{ text-align:center; color:var(--text-muted); font-size:0.9rem; padding:16px 0; }
+  @media (max-width:640px){
+    .lokasi-actions{ flex-direction:column; align-items:stretch; }
+    .lokasi-actions button{ width:100%; justify-content:center; }
+  }
+</style>
 </head>
 <body>
 <header>
@@ -16,41 +47,56 @@
     <a href="/web/dashboard.html" class="brand"><div class="mark">S</div> SALATIFY</a>
     <div class="nav-links"><a href="/web/dashboard.html">Beranda</a><a href="/web/prayer.html" class="active">Jadwal Sholat</a></div>
     <div class="nav-actions">
-      <button class="btn btn-icon" id="btn-kembali" title="Kembali ke Dashboard" aria-label="Kembali ke Dashboard">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-      </button>
+      <button class="btn btn-icon" id="btn-logout" title="Keluar">🚪</button>
     </div>
   </nav>
 </header>
 
 <div class="page">
-  <img src="/static/images/banner-sholat.jpeg" alt="Jadwal Sholat" class="page-banner">
   <div style="max-width:600px;margin:0 auto">
     <h2 style="font-size:1.5rem;font-weight:800;color:var(--primary);margin-bottom:6px">Jadwal Sholat</h2>
     <p class="section-sub" style="margin-bottom:20px">Lima waktu sholat berdasarkan lokasi dan metode perhitungan.</p>
 
     <div class="card" style="margin-bottom:20px">
-      <div class="setting-row">
-        <div>
-          <div class="setting-label">Lokasi</div>
-          <div class="setting-desc" id="lokasi">-6.2000, 106.8000</div>
+      <div class="lokasi-section">
+        <div class="setting-label">Lokasi</div>
+
+        <div class="lokasi-actions">
+          <button type="button" class="btn btn-sm btn-outline" id="btn-geolokasi" title="Gunakan lokasi saat ini">
+            📍 Gunakan Lokasi Saya
+          </button>
         </div>
+
+        <input type="text" id="input-lokasi" placeholder="Cari kota/daerah (contoh: Semarang)" autocomplete="off" />
+        <div id="autocomplete-list"></div>
+
+        <div class="kota-chip" id="kotak-kota"></div>
+
+        <div class="lokasi-info" id="lokasi-info" style="display:none">
+          <span class="nama" id="lokasi-nama">Semarang, Jawa Tengah</span>
+          <span class="koord" id="lokasi-koord">-6.97, 110.42</span>
+          <span class="zona" id="lokasi-zona">Asia/Jakarta</span>
+        </div>
+        <div id="lokasi-error"></div>
+        <p class="input-hint">Pilih kota, gunakan lokasi saat ini, atau cari daerah. Jadwal akan disesuaikan otomatis.</p>
       </div>
+
       <div style="margin-top:12px">
         <label style="font-size:0.85rem;font-weight:700;color:var(--text-muted);margin-bottom:6px;display:block">Metode Perhitungan</label>
-        <select id="metode" style="width:100;padding:10px 12px;border-radius:10px;border:1px solid rgba(18,63,50,0.16);background:var(--surface);color:var(--text)">
-          <option value="mwml">Kementerian Agama RI</option>
+        <select id="metode" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(18,63,50,0.16);background:var(--surface);color:var(--text)">
+          <option value="kemenag">Kementerian Agama RI</option>
           <option value="isna">ISNA (Amerika)</option>
           <option value="makkah">Majlis Ugama Makkah</option>
           <option value="karachi">Majlis Ugama Karachi</option>
           <option value="tehran">Institut Geofisik Tehran</option>
         </select>
       </div>
-      <button class="btn btn-primary" id="btn-simpan" style="width:100;margin-top:14px">Simpan Preferensi</button>
+      <button class="btn btn-primary" id="btn-simpan" style="width:100%;margin-top:14px">Simpan Preferensi</button>
     </div>
 
     <h3 style="font-size:1.1rem;font-weight:800;color:var(--primary);margin-bottom:10px">Jadwal Hari Ini</h3>
-    <div class="prayer-grid" id="grid-jadwal"></div>
+    <div id="muatan-jadwal" class="muatan">Memuat jadwal sholat...</div>
+    <div class="prayer-grid" id="grid-jadwal" style="display:none"></div>
     <p id="msg-offline" style="font-size:0.85rem;color:var(--text-muted);margin-top:8px;display:none">Menampilkan data tersimpan (offline).</p>
   </div>
 </div>
@@ -64,47 +110,381 @@
 
 <div id="salatify-toast" class="toast"></div>
 <script type="module">
-  import { api } from '/static/js/api.js?v=4';
-  import { toast, setupNavbar, setupAuthLinks, setupKembaliDashboard } from '/static/js/app.js';
-  setupNavbar(); setupAuthLinks(); setupKembaliDashboard();
+  import { api, getToken } from '/static/js/api.js?v=6';
+  import { toast, setupNavbar, setupAuthLinks, countdownTo, updateCountdown } from '/static/js/app.js?v=6';
+  setupNavbar(); setupAuthLinks();
 
+  // ---------- Konfigurasi ----------
+  const DEFAULT_LAT = '-6.2';
+  const DEFAULT_LON = '106.8';
+  const DEFAULT_NAMA = 'Jakarta, DKI Jakarta';
+  const DEFAULT_ZONA = 'Asia/Jakarta';
+  const DEFAULT_METODE = 'kemenag';
+  const DEBOUNCE_MS = 400;
+  const PREF_KEY = 'salatify_preferensi';
+
+  const KOTA_INDONESIA = [
+    { nama: 'Jakarta, DKI Jakarta', lat: -6.2, lon: 106.8 },
+    { nama: 'Bandung, Jawa Barat', lat: -6.92, lon: 107.61 },
+    { nama: 'Semarang, Jawa Tengah', lat: -6.97, lon: 110.42 },
+    { nama: 'Surabaya, Jawa Timur', lat: -7.26, lon: 112.74 },
+    { nama: 'Yogyakarta, DI Yogyakarta', lat: -7.8, lon: 110.37 },
+    { nama: 'Medan, Sumatera Utara', lat: 3.59, lon: 98.67 },
+    { nama: 'Palembang, Sumatera Selatan', lat: -2.99, lon: 104.76 },
+    { nama: 'Makassar, Sulawesi Selatan', lat: -5.15, lon: 119.41 },
+    { nama: 'Denpasar, Bali', lat: -8.67, lon: 115.21 },
+    { nama: 'Manado, Sulawesi Utara', lat: 1.5, lon: 124.8 },
+    { nama: 'Jayapura, Papua', lat: -2.53, lon: 140.72 },
+  ];
+
+  const KEYS = ['subuh','dzuhur','ashar','maghrib','isya'];
+  const LABELS = ['Subuh','Dzuhur','Ashar','Maghrib','Isya'];
+
+  // ---------- Elemen ----------
   const grid = document.getElementById('grid-jadwal');
-  const elLokasi = document.getElementById('lokasi');
-  const elMetode = document.getElementById('metode');
+  const elMuatan = document.getElementById('muatan-jadwal');
   const elMsg = document.getElementById('msg-offline');
+  const elInput = document.getElementById('input-lokasi');
+  const elList = document.getElementById('autocomplete-list');
+  const elKota = document.getElementById('kotak-kota');
+  const elInfo = document.getElementById('lokasi-info');
+  const elNama = document.getElementById('lokasi-nama');
+  const elKoord = document.getElementById('lokasi-koord');
+  const elZona = document.getElementById('lokasi-zona');
+  const elError = document.getElementById('lokasi-error');
+  const elMetode = document.getElementById('metode');
   const btnSimpan = document.getElementById('btn-simpan');
-  const labels = ['Subuh','Dzuhur','Ashar','Maghrib','Isya'];
-  const keys = ['subuh','dzuhur','ashar','maghrib','isya'];
+  const btnGeolokasi = document.getElementById('btn-geolokasi');
 
-  async function load(){
-    try{
-      const data = await api('/prayer/jadwal', { params: { latitude:'-6.2', longitude:'106.8', metode:'mwml' } });
-      elMsg.style.display='none';
-      elLokasi.textContent = (data.lokasi||'-6.2, 106.8');
-      grid.innerHTML = keys.map((k,i)=>`<div class="prayer-item"><span class="name">${labels[i]}</span><span class="time">${data[k]||'--:--'}</span></div>`).join('');
-    }catch(err){
-      elMsg.style.display='block';
-      toast('Gagal memuat jadwal: '+err.message,'error');
+  // ---------- State ----------
+  let state = {
+    lat: DEFAULT_LAT,
+    lon: DEFAULT_LON,
+    nama: DEFAULT_NAMA,
+    zona: DEFAULT_ZONA,
+    metode: DEFAULT_METODE,
+  };
+  let debounceTimer = null;
+  let countdownTimer = null;
+
+  // ---------- Zona waktu estimasi dari bujur (Indonesia: WIB/WITA/WIT) ----------
+  function estimasiZonaWaktu(longitude) {
+    const lon = parseFloat(longitude);
+    if (!Number.isFinite(lon)) return DEFAULT_ZONA;
+    if (lon >= 120) return 'Asia/Jayapura';
+    if (lon >= 105) return 'Asia/Makassar';
+    return 'Asia/Jakarta';
+  }
+
+  function formatKoord(lat, lon) {
+    return `${parseFloat(lat).toFixed(2)}, ${parseFloat(lon).toFixed(2)}`;
+  }
+
+  function tampilkanLokasi(nama, lat, lon, zona) {
+    state.lat = String(lat);
+    state.lon = String(lon);
+    state.nama = nama || formatKoord(lat, lon);
+    state.zona = zona || estimasiZonaWaktu(lon);
+    elNama.textContent = state.nama;
+    elKoord.textContent = formatKoord(lat, lon);
+    elZona.textContent = state.zona;
+    elInfo.style.display = 'block';
+    elError.style.display = 'none';
+    elInput.value = '';
+    elList.style.display = 'none';
+    muatJadwal();
+  }
+
+  function tampilkanError(msg) {
+    elError.textContent = msg;
+    elError.style.display = 'block';
+    toast(msg, 'error');
+  }
+
+  // ---------- Geolokasi browser ----------
+  btnGeolokasi.addEventListener('click', async () => {
+    if (!navigator.geolocation) {
+      tampilkanError('Geolokasi tidak didukung oleh browser ini.');
+      return;
+    }
+    elMuatan.style.display = 'block';
+    grid.style.display = 'none';
+    btnGeolokasi.disabled = true;
+    btnGeolokasi.textContent = 'Mencari lokasi...';
+    try {
+      const pos = await new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 15000 });
+      });
+      const { latitude, longitude } = pos.coords;
+      // Reverse geocoding untuk nama lokasi (Nominatim, tanpa API key).
+      let nama = formatKoord(latitude, longitude);
+      try {
+        const resp = await fetch(
+          'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' + encodeURIComponent(latitude) +
+          '&lon=' + encodeURIComponent(longitude) + '&language=id',
+          { headers: { 'Accept-Language': 'id', 'User-Agent': 'Salatify/1.0' } }
+        );
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data && data.display_name) nama = data.display_name;
+        }
+      } catch (e) { /* nama tetap koordinat */ }
+      tampilkanLokasi(nama, latitude, longitude, estimasiZonaWaktu(longitude));
+    } catch (err) {
+      let msg = 'Gagal mengambil lokasi.';
+      if (err.code === 1) msg = 'Izin lokasi ditolak. Silakan pilih atau cari kota secara manual.';
+      else if (err.code === 2) msg = 'Lokasi tidak tersedia.';
+      else if (err.code === 3) msg = 'Waktu izin lokasi habis.';
+      tampilkanError(msg);
+    } finally {
+      btnGeolokasi.disabled = false;
+      btnGeolokasi.textContent = '📍 Gunakan Lokasi Saya';
+    }
+  });
+
+  // ---------- Pencarian kota dengan autocomplete (Open-Meteo Geocoding, gratis, tanpa API key) ----------
+  elInput.addEventListener('input', (e) => {
+    const q = e.target.value.trim();
+    elList.style.display = 'none';
+    clearTimeout(debounceTimer);
+    if (!q) return;
+    debounceTimer = setTimeout(() => cariKota(q), DEBOUNCE_MS);
+  });
+
+  async function cariKota(q) {
+    try {
+      const url = 'https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(q) +
+                  '&count=10&language=id&format=json';
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error('Layanan pencarian tidak tersedia.');
+      const data = await resp.json();
+      const results = data.results || [];
+      renderAutocomplete(results);
+    } catch (err) {
+      tampilkanError('Gagal mencari kota: ' + err.message);
     }
   }
-  load();
 
-  // Simpan preferensi
-  try{
-    const pref = await api('/prayer/preferensi');
-    if(pref.latitude) elLokasi.textContent = pref.latitude + ', ' + pref.longitude;
-    if(pref.metode) elMetode.value = pref.metode;
-  }catch{}
-  btnSimpan.onclick = async ()=>{
-    try{
-      await api('/prayer/preferensi', {
-        method:'PUT',
-        body: { lokasi: elLokasi.textContent, latitude:'-6.2', longitude:'106.8', metode: elMetode.value }
+  function renderAutocomplete(results) {
+    elList.innerHTML = '';
+    if (!results.length) {
+      elList.style.display = 'block';
+      elList.innerHTML = '<div class="option" style="cursor:default;color:var(--text-muted)">Kota tidak ditemukan</div>';
+      return;
+    }
+    results.forEach((r, i) => {
+      const div = document.createElement('div');
+      div.className = 'option';
+      const wilayah = [r.admin1, r.country].filter(Boolean).join(', ');
+      div.innerHTML = `<span class="nama">${escapeHtml(r.name)}</span>${wilayah ? '<span class="wilayah">' + escapeHtml(wilayah) + '</span>' : ''}`;
+      div.addEventListener('click', () => {
+        tampilkanLokasi(r.name + (wilayah ? ', ' + wilayah : ''), r.latitude, r.longitude, r.timezone || estimasiZonaWaktu(r.longitude));
       });
-      toast('Preferensi disimpan');
-      load();
-    }catch(err){ toast(err.message,'error'); }
-  };
+      elList.appendChild(div);
+    });
+    elList.style.display = 'block';
+  }
+
+  // Tutup autocomplete saat klik di luar
+  document.addEventListener('click', (e) => {
+    if (!elInput.contains(e.target) && !elList.contains(e.target)) elList.style.display = 'none';
+  });
+
+  // ---------- Kota besar Indonesia (pilihan cepat) ----------
+  (function renderKota() {
+    KOTA_INDONESIA.forEach((k) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = k.nama;
+      btn.addEventListener('click', () => tampilkanLokasi(k.nama, k.lat, k.lon, estimasiZonaWaktu(k.lon)));
+      elKota.appendChild(btn);
+    });
+  })();
+
+  // ---------- Jadwal sholat (API Aladhan via backend) ----------
+  function tampilkanMuatan(aktif) {
+    elMuatan.style.display = aktif ? 'block' : 'none';
+    grid.style.display = aktif ? 'none' : 'grid';
+  }
+
+  function highlightSholatBerikutnya(times, zona) {
+    const now = new Date();
+    let nextIdx = null;
+    for (let i = 0; i < KEYS.length; i++) {
+      const cd = countdownTo(times[KEYS[i]], zona);
+      if (cd !== null && cd > 0) { nextIdx = i; break; }
+    }
+    // Semua waktu sudah lewat hari ini -> Subuh besok
+    if (nextIdx === null) nextIdx = 0;
+
+    const items = grid.querySelectorAll('.prayer-item');
+    items.forEach((el, i) => {
+      el.classList.toggle('next', i === nextIdx);
+    });
+    return { idx: nextIdx, key: KEYS[nextIdx], waktu: times[KEYS[nextIdx]] };
+  }
+
+  function renderCountdown(next) {
+    if (!next) return;
+    const el = document.getElementById('cd-' + next.key);
+    if (el) el.textContent = countdownTo(next.waktu, state.zona);
+  }
+
+  function muatJadwal() {
+    tampilkanMuatan(true);
+    elMsg.style.display = 'none';
+    clearInterval(countdownTimer);
+
+    api('/prayer/jadwal', {
+      params: { latitude: state.lat, longitude: state.lon, metode: elMetode.value }
+    }).then((data) => {
+      if (!data) {
+        tampilkanMuatan(false);
+        elMsg.style.display = 'block';
+        tampilkanError('Gagal memuat jadwal: respons kosong dari server.');
+        return;
+      }
+      tampilkanMuatan(false);
+      state.metode = elMetode.value;
+      // Zona waktu sesuai lokasi terpilih (dari Aladhan / geocoding), bukan zona browser.
+      if (data.zona_waktu) {
+        state.zona = data.zona_waktu;
+        elZona.textContent = state.zona;
+      }
+      grid.innerHTML = KEYS.map((k, i) => `
+        <div class="prayer-item" id="item-${k}">
+          <span class="name">${LABELS[i]}</span>
+          <span class="time">${data[k] || '--:--'}</span>
+          <span class="countdown" id="cd-${k}">--:--</span>
+        </div>`).join('');
+      const next = highlightSholatBerikutnya(data, state.zona);
+      const lbl = document.getElementById('lbl-sholat');
+      if (lbl) lbl.textContent = 'Sholat berikutnya: ' + LABELS[next.idx];
+      countdownTimer = setInterval(() => {
+        KEYS.forEach((k) => {
+          const e = document.getElementById('cd-' + k);
+          if (e) e.textContent = countdownTo(data[k], state.zona);
+        });
+      }, 1000);
+      renderCountdown(next);
+    }).catch((err) => {
+      tampilkanMuatan(false);
+      elMsg.style.display = 'block';
+      const pesan = err && (err.message || err.toString()) ? err.message || err.toString() : 'Terjadi kesalahan saat memuat jadwal.';
+      tampilkanError('Gagal memuat jadwal: ' + pesan);
+      grid.innerHTML = KEYS.map((k, i) => `
+        <div class="prayer-item" id="item-${k}">
+          <span class="name">${LABELS[i]}</span>
+          <span class="time">--:--</span>
+          <span class="countdown" id="cd-${k}">--:--</span>
+        </div>`).join('');
+    });
+  }
+
+  // ---------- Preferensi: backend (jika login) dengan fallback localStorage ----------
+  function preferensiPayload() {
+    return {
+      lokasi: state.nama,
+      latitude: state.lat,
+      longitude: state.lon,
+      metode: elMetode.value,
+      zona_waktu: state.zona,
+    };
+  }
+
+  function simpanPreferensiKeLokal(pref) {
+    try { localStorage.setItem(PREF_KEY, JSON.stringify(pref)); } catch (e) { /* diabaikan */ }
+  }
+
+  function muatPreferensiKeLokal() {
+    try {
+      const raw = localStorage.getItem(PREF_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch { return null; }
+  }
+
+  function terapkanPreferensi(pref) {
+    state.lat = String(pref.latitude || DEFAULT_LAT);
+    state.lon = String(pref.longitude || DEFAULT_LON);
+    state.nama = pref.lokasi || DEFAULT_NAMA;
+    state.zona = pref.zona_waktu || estimasiZonaWaktu(state.lon);
+    elNama.textContent = state.nama;
+    elKoord.textContent = formatKoord(state.lat, state.lon);
+    elZona.textContent = state.zona;
+    elInfo.style.display = 'block';
+    elError.style.display = 'none';
+    state.metode = pref.metode || DEFAULT_METODE;
+    [...elMetode.options].some((o) => { if (o.value === state.metode) { elMetode.value = state.metode; return true; } return false; });
+    elInput.value = '';
+    elList.style.display = 'none';
+    muatJadwal();
+  }
+
+  // ---------- Inisialisasi dari preferensi ----------
+  async function init() {
+    let dimuat = false;
+    const token = getToken();
+    if (token) {
+      try {
+        const pref = await api('/prayer/preferensi');
+        if (pref && (pref.latitude || pref.lokasi)) {
+          terapkanPreferensi(pref);
+          dimuat = true;
+        }
+      } catch { /* gagal ambil dari backend -> coba lokal/default */ }
+    }
+    if (!dimuat) {
+      const lokal = muatPreferensiKeLokal();
+      if (lokal) {
+        terapkanPreferensi(lokal);
+        dimuat = true;
+      }
+    }
+    if (!dimuat) {
+      tampilkanLokasi(DEFAULT_NAMA, DEFAULT_LAT, DEFAULT_LON, DEFAULT_ZONA);
+    }
+
+    elMetode.addEventListener('change', muatJadwal);
+    btnSimpan.onclick = simpanPreferensi;
+  }
+
+  async function simpanPreferensi() {
+    const pref = preferensiPayload();
+    let tersimpanBackend = false;
+    const token = getToken();
+    if (token) {
+      try {
+        await api('/prayer/preferensi', { method: 'PUT', body: pref });
+        tersimpanBackend = true;
+      } catch (err) {
+        console.warn('Gagal menyimpan preferensi ke backend, menggunakan penyimpanan lokal:', err);
+      }
+    }
+    simpanPreferensiKeLokal(pref);
+    toast(tersimpanBackend ? 'Preferensi disimpan' : 'Preferensi disimpan (lokal)');
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  // Tangkap semua error JS yang tidak tertangani agar halaman tidak putih.
+  window.addEventListener('error', (ev) => {
+    console.error('SALATIFY error:', ev.message);
+    tampilkanError('Terjadi kesalahan: ' + (ev.message || 'tidak diketahui'));
+  });
+
+  // Jalankan inisialisasi; jika gagal total, tetap tampilkan default Jakarta.
+  init().catch((err) => {
+    console.error('Gagal inisialisasi halaman:', err);
+    try {
+      tampilkanLokasi(DEFAULT_NAMA, DEFAULT_LAT, DEFAULT_LON, DEFAULT_ZONA);
+    } catch (e) {
+      tampilkanError('Gagal memuat halaman: ' + (e && e.message ? e.message : String(e)));
+    }
+  });
 </script>
 </body>
 </html>

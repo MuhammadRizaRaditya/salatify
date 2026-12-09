@@ -12,11 +12,19 @@ function removeToken(){ localStorage.removeItem(TOKEN_KEY); localStorage.removeI
 function setUser(u){ localStorage.setItem(USER_KEY, JSON.stringify(u)); }
 function getUser(){ try{ return JSON.parse(localStorage.getItem(USER_KEY)||'null'); }catch{ return null; } }
 
-export async function api(path, { method='GET', body, auth=true, headers={} }={}){
+export async function api(path, { method='GET', body, auth=true, headers={}, params }={}){
   const h = { ...headers };
+  let url = API_BASE + path;
+  if(params){
+    const qs = new URLSearchParams(params).toString();
+    if(qs){
+      const separator = url.includes('?') ? '&' : '?';
+      url += separator + qs;
+    }
+  }
   if(auth && getToken()) h.Authorization = 'Bearer ' + getToken();
   if(body && !(body instanceof FormData)) h['Content-Type']='application/json';
-  const res = await fetch(API_BASE + path, { method, headers: h, body: body ? (body instanceof FormData ? body : JSON.stringify(body)) : undefined });
+  const res = await fetch(url, { method, headers: h, body: body ? (body instanceof FormData ? body : JSON.stringify(body)) : undefined });
   if(res.status === 401){
     removeToken();
     if(window.location.pathname.includes('/login') || window.location.pathname.includes('/register')) return null;

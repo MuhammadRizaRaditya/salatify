@@ -96,7 +96,7 @@ class SalatifyApiClient:
 
     # ---------- Jadwal Sholat ----------
     def jadwal_hari_ini(
-        self, latitude: str, longitude: str, metode: str = "mwml", tanggal: Optional[str] = None
+        self, latitude: str, longitude: str, metode: str = "kemenag", tanggal: Optional[str] = None
     ) -> Dict[str, Any]:
         params = {"latitude": latitude, "longitude": longitude, "metode": metode}
         if tanggal:

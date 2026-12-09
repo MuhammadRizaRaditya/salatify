@@ -16,8 +16,8 @@ def is_valid_password(password: str) -> tuple:
     """Mengembalikan (is_valid, message)."""
     if not password:
         return False, "Password tidak boleh kosong."
-    if len(password) < 8:
-        return False, "Password minimal 8 karakter."
+    if len(password) < 6:
+        return False, "Password minimal 6 karakter."
     return True, ""
 
 

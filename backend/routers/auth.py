@@ -1,4 +1,4 @@
-﻿"""Router autentikasi: registrasi, login, logout, guest, me."""
+"""Router autentikasi: registrasi, login, logout, guest, me."""
 
 import os
 import re
@@ -6,11 +6,10 @@ import secrets
 from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException, status, Response
 from sqlalchemy.orm import Session
-from sqlalchemy.exc import IntegrityError
 
 from backend.database import get_db
 from backend.models import User
-from backend.auth import hash_password, verify_password, create_access_token, decode_token, get_current_user
+from backend.auth import hash_password, create_access_token, decode_token, get_current_user
 from backend.schemas import UserRegister, UserLogin, Token, UserOut
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
@@ -45,38 +44,32 @@ def register(payload: UserRegister, db: Session = Depends(get_db)):
     if not re.match(EMAIL_REGEX, email):
         raise HTTPException(status_code=400, detail="Format email tidak valid.")
 
+    if db.query(User).filter(User.username == username_lower).first():
+        raise HTTPException(status_code=400, detail="Username sudah digunakan.")
+    if db.query(User).filter(User.email == email_lower).first():
+        raise HTTPException(status_code=400, detail="Email sudah terdaftar.")
+
     user = User(
         username=username_lower,
         email=email_lower,
         password_hash=hash_password(payload.password),
     )
-    try:
-        db.add(user)
-        db.commit()
-        db.refresh(user)
-    except IntegrityError:
-        db.rollback()
-        # Cek secara eksplisit untuk pesan yang jelas
-        if db.query(User).filter(User.username == username_lower).first():
-            raise HTTPException(status_code=409, detail="Username sudah digunakan.")
-        if db.query(User).filter(User.email == email_lower).first():
-            raise HTTPException(status_code=409, detail="Email sudah terdaftar.")
-        raise HTTPException(status_code=409, detail="Gagal mendaftar: data duplikat.")
+    db.add(user)
+    db.commit()
+    db.refresh(user)
     return user
 
 
 @router.post("/login", response_model=Token)
 def login(payload: UserLogin, db: Session = Depends(get_db)):
-    identifier = payload.username.strip().lower()
+    username = payload.username.strip().lower()
+    email = payload.email.strip().lower()
 
     user = (
         db.query(User)
-        .filter((User.username == identifier) | (User.email == identifier))
+        .filter((User.username == username) | (User.email == email))
         .first()
     )
-    if not user:
-        # hash dummy supaya waktu respons mirip, mencegah user enumeration
-        verify_password(payload.password, _dummy_hash())
     if not user or not verify_password(payload.password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Username/Email atau password salah."
@@ -108,11 +101,3 @@ def login_guest(db: Session = Depends(get_db), expires_delta: timedelta = timede
     db.refresh(user)
     token = create_access_token({"sub": str(user.id)}, expires_delta=expires_delta)
     return {"access_token": token, "token_type": "bearer"}
-
-
-from functools import lru_cache
-
-
-@lru_cache(maxsize=1)
-def _dummy_hash() -> str:
-    return hash_password("dummy-password-for-timing")

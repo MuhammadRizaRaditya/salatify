@@ -14,7 +14,11 @@ class QiblaController:
     def arah_teks(self, derajat):
         if derajat is None:
             return "--"
-        arah = ["Utara", "Timur Laut", "Timur", "Tenggara",
-                "Selatan", "Barat Daya", "Barat", "Barat Laut"]
-        index = int(((derajat + 22.5) % 360) / 45)
-        return arah[index]
+        ARAH_16 = [
+            "Utara", "Utara-Timur Laut", "Timur Laut", "Timur-Timur Laut",
+            "Timur", "Timur-Daya", "Daya", "Daya-Timur",
+            "Selatan", "Barat-Daya", "Barat", "Barat-Barat Daya",
+            "Barat Laut", "Barat-Barat Laut", "Utara-Barat Laut", "Utara-Nbarat Laut",
+        ]
+        index = round(derajat / 22.5) % 16
+        return ARAH_16[index]

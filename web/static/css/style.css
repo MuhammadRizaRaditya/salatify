@@ -224,20 +224,6 @@ header.sticky-scrolled{ box-shadow: var(--shadow); }
   color: var(--primary); background: var(--surface-soft);
 }
 .nav-actions{ display: flex; gap: 8px; align-items: center; }
-.user-wrap{ position: relative; display: flex; align-items: center; gap: 8px; }
-.dropdown-menu{
-  position: absolute; top: calc(100% + 8px); right: 0;
-  min-width: 220px; background: var(--surface); border: var(--border);
-  border-radius: var(--radius); box-shadow: var(--shadow-lg);
-  display: none; flex-direction: column; z-index: 200; padding: 8px 0;
-}
-.dropdown-item{
-  padding: 10px 16px; color: var(--text); font-size: 0.92rem;
-  width: 100%; text-align: left; display: block;
-}
-.dropdown-item:hover{ background: var(--surface-soft); color: var(--primary); }
-.dropdown-divider{ border: none; border-top: var(--border-soft); margin: 0; }
-body.dark .dropdown-item:hover{ background: rgba(255,255,255,0.06); }
 
 /* Mobile menu (hamburger) */
 .mobile-menu-btn{
@@ -762,11 +748,4 @@ body.dark .feature-card{ background: #1b2a24; border-color: rgba(255,255,255,0.0
 body.dark .tentang-ornament{
   background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.06);
   color: rgba(255,255,255,0.12);
-}
-.page-banner{
-  display:block;
-  width:100%;
-  max-width:300px;
-  margin:0 auto 20px;
-  border-radius:20px;
 }

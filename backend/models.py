@@ -120,7 +120,7 @@ class PrayerPreferences(Base):
     lokasi = Column(String(200), nullable=True)
     latitude = Column(String(50), nullable=True)
     longitude = Column(String(50), nullable=True)
-    metode = Column(String(50), nullable=True, default="mwml")
+    metode = Column(String(50), nullable=True, default="kemenag")
     zona_waktu = Column(String(100), nullable=True, default="Asia/Jakarta")
     pengingat_aktif = Column(Boolean, default=True)
     pengingat_offset = Column(Integer, default=0)

@@ -1,154 +1,628 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Arah Kiblat — SALATIFY</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Figtree:wght@400;500;600;700&family=Fraunces:wght@600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../static/css/style.css">
-<link rel="manifest" href="../manifest.json">
-<meta name="theme-color" content="#123F32">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arah Kiblat</title>
 <style>
-.compass-wrap{position:relative;width:260px;height:260px;margin:0 auto;border-radius:50%;background:conic-gradient(var(--primary) 0deg, rgba(18,63,50,0.12) 90deg, var(--secondary) 180deg, rgba(18,63,50,0.12) 270deg);box-shadow:var(--shadow);border:4px solid var(--surface);overflow:hidden}
-.compass-needle{position:absolute;top:50%;left:50%;width:4px;height:120px;background:var(--accent);transform:translate(-50%,-50%) rotate(0deg);transform-origin:center bottom;z-index:3;box-shadow:0 2px 8px rgba(216,182,106,0.4)}
-.compass-needle::after{content:'';position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:14px;height:14px;background:var(--accent);border-radius:50%}
-.compass-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:22px;height:22px;background:var(--surface);border:3px solid var(--primary);border-radius:50%;z-index:4}
-.compass-card{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:2;font-weight:900;color:rgba(18,63,50,0.35);font-size:0.9rem;letter-spacing:2px}
-.compass-card span{position:absolute;font-size:1.1rem}
-.compass-card .n{top:14px}
-.compass-card .s{bottom:14px}
-.compass-card .e{right:14px;transform:translateY(-50%);top:50%}
-.compass-card .w{left:14px;transform:translateY(-50%);top:50%}
-.status-box{margin-top:14px;padding:14px;border-radius:12px;background:var(--surface);border:1px solid rgba(18,63,50,0.06)}
-.kiblat-besar{font-size:2.6rem;font-weight:900;color:var(--primary);font-variant-numeric:tabular-nums}
-.kiblat-arah{font-size:1.2rem;font-weight:800;color:var(--secondary);margin-top:4px}
-.sensor-note{font-size:0.82rem;color:var(--text-muted);margin-top:6px}
-body.dark .status-box{background:#1b2a24}
+  :root {
+    --cream: #f9f4e8;
+    --dark-green: #0f3d2e;
+    --needle-color: #c9a227;
+    --text-color: #0f3d2e;
+    --text-muted: #555555;
+    --tick-color: #cccccc;
+    --white: #ffffff;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--cream);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--dark-green);
+    min-height: 100vh;
+  }
+
+  .container {
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 24px 16px;
+    text-align: center;
+  }
+
+  h1 {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--dark-green);
+    margin: 0 0 4px 0;
+  }
+
+  p {
+    font-size: 0.94rem;
+    color: var(--dark-green);
+    margin: 0 0 24px 0;
+  }
+
+  .compass {
+    width: min(90vw, 320px);
+    aspect-ratio: 1;
+    position: relative;
+    margin: 0 auto 24px auto;
+    box-sizing: border-box;
+  }
+
+  .dial {
+    position: absolute;
+    inset: 0;
+    transform-origin: 50% 50%;
+    width: 100%;
+    height: 100%;
+  }
+
+  .dial-rotator {
+    transform: rotate(0deg);
+    width: 100%;
+    height: 100%;
+  }
+
+  .dial-face {
+    inset: 0;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 2px solid var(--tick-color);
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+
+  .dir {
+    position: absolute;
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: var(--text-color);
+    width: 1.2em;
+    text-align: center;
+    line-height: 1.2;
+  }
+  .dir.n { top: 6px; left: 50%; transform: translateX(-50%); }
+  .dir.e { right: 8px; top: 50%; transform: translateY(-50%); }
+  .dir.s { bottom: 6px; left: 50%; transform: translateX(-50%); }
+  .dir.w { left: 8px; top: 50%; transform: translateY(-50%); }
+
+  .tick-30 {
+    position: absolute;
+    width: 2px;
+    height: 28px;
+    background: var(--tick-color);
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform-origin: center center;
+  }
+
+  .fixed-marker {
+    position: absolute;
+    width: 0; height: 0;
+    left: 50%;
+    top: 4px;
+    transform: translateX(-50%);
+    border: 6px solid transparent;
+    border-top: 6px solid var(--dark-green);
+    border-bottom: none;
+    z-index: 20;
+  }
+
+  .pivot {
+    width: 10px;
+    height: 10px;
+    background: var(--dark-green);
+    border-radius: 50%;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 15;
+  }
+
+  .needle {
+    position: absolute;
+    inset: 0;
+    transform-origin: 50% 50%;
+    z-index: 20;
+  }
+  .needle-line {
+    position: absolute;
+    left: 50%;
+    top: 35%;
+    height: 45%;
+    width: 4px;
+    background: var(--needle-color);
+    transform: translateX(-50%);
+    clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+    border-top: 2px solid var(--dark-green);
+    border-bottom: 2px solid var(--dark-green);
+  }
+  .needle-tip {
+    position: absolute;
+    width: 0; height: 0;
+    left: calc(50% - 2px);
+    bottom: 100%;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 6px solid var(--dark-green);
+    margin-bottom: 1px;
+  }
+
+  .degree-value {
+    font-size: 1.8rem;
+    font-weight: 900;
+    color: var(--dark-green);
+    margin-bottom: 4px;
+  }
+
+  .direction-name {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--dark-green);
+    margin-bottom: 8px;
+  }
+
+  .status-text {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    margin-top: 8px;
+  }
+
+  .sync-indicator {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    background: #1a73e8;
+    border-radius: 50%;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 25;
+    animation: sync-pulse 2s ease-in-out infinite;
+  }
+  @keyframes sync-pulse {
+    0%, 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    50% { opacity: 0.5; transform: translate(-50%, -50%) scale(1.2); }
+  }
+
+  .btn-group { display: flex; gap: 10px; justify-content: center; margin-top: 20px; }
+  .btn { padding: 10px 20px; border: none; border-radius: 20px; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+  .btn:focus:not(:focus-visible) { outline: none; }
+  .btn-outline { background: transparent; color: var(--dark-green); border: 2px solid var(--dark-green); }
+  .btn-outline:hover { opacity: 0.9; }
+  .btn-primary { background: var(--dark-green); color: var(--white); }
+  .btn-primary:hover { opacity: 0.9; }
+  .note { font-size: 0.7rem; color: #777; margin-top: 16px; }
+
+  .form-group { margin: 12px 0; text-align: left; }
+  .form-group label { display: block; font-size: 0.85rem; color: var(--dark-green); margin-bottom: 4px; }
+  .form-group input { width: 100%; padding: 8px; font-size: 0.9rem; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; }
+  .form-group input:focus { outline: none; border-color: var(--dark-green); }
+  .btn-small { padding: 6px 12px; font-size: 0.75rem; }
+  .note { font-size: 0.7rem; color: #777; margin-top: 16px; }
+
+  * { box-sizing: border-box; }
 </style>
 </head>
 <body>
-<header>
-  <nav class="navbar">
-    <a href="/web/dashboard.html" class="brand"><div class="mark">S</div> SALATIFY</a>
-    <div class="nav-links"><a href="/web/dashboard.html">Beranda</a><a href="/web/qibla.html" class="active">Arah Kiblat</a></div>
-    <div class="nav-actions">
-      <button class="btn btn-icon" id="btn-kembali" title="Kembali ke Dashboard" aria-label="Kembali ke Dashboard">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-      </button>
-    </div>
-  </nav>
-</header>
+<div class="container">
+  <h1>Arah Kiblat</h1>
+  <p>Arah menuju Ka'bah, Makkah dari lokasi Anda.</p>
 
-<div class="page">
-  <img src="/static/images/banner-kiblat.jpeg" alt="Arah Kiblat" class="page-banner">
-  <div style="max-width:420px;margin:0 auto;text-align:center">
-    <h2 style="font-size:1.5rem;font-weight:800;color:var(--primary);margin-bottom:6px">Arah Kiblat</h2>
-    <p class="section-sub" style="margin-bottom:20px">Arah menuju Ka'bah, Makkah dari lokasi Anda.</p>
-
-    <div class="compass-wrap" id="kompas">
-      <div class="compass-needle" id="jarum"></div>
-      <div class="compass-center"></div>
-      <div class="compass-card">
-        <span class="n">N</span><span class="e">E</span><span class="s">S</span><span class="w">W</span>
+  <div class="compass" id="compass">
+    <div class="dial" id="dial">
+      <div class="dial-rotator">
+        <div class="dial-face">
+          <span class="dir n">N</span><span class="dir e">E</span><span class="dir s">S</span><span class="dir w">W</span>
+        </div>
+        <div class="fixed-marker"></div>
+        <div class="pivot"></div>
       </div>
     </div>
-
-    <div class="status-box">
-      <div class="kiblat-besar" id="derajat">0°</div>
-      <div class="kiblat-arah" id="arah">--</div>
-      <div class="sensor-note" id="status">Meminta lokasi...</div>
-      <div style="margin-top:10px;font-size:0.8rem;color:var(--text-muted)">Ka'bah: 21.4225° N, 39.8262° E</div>
+    <div class="needle" id="needle">
+      <div class="needle-line"></div>
+      <div class="needle-tip"></div>
     </div>
-
-    <div style="margin-top:16px;display:flex;gap:10px;justify-content:center">
-      <button class="btn btn-outline btn-sm" id="btn-kalibrasi">Kalibrasi</button>
-      <button class="btn btn-primary btn-sm" id="btn-ulas">Ulangi Perhitungan</button>
-    </div>
-    <p style="font-size:0.82rem;color:var(--text-muted);margin-top:12px">Note browser: kompas menampilkan arah berdasarkan perhitungan geografis; putar perangkat untuk menyesuaikan jarum jika sensor tersedia.</p>
   </div>
+
+  <div class="degree-value" id="degree">0°</div>
+  <div class="direction-name" id="direction">--</div>
+
+  <div class="status-text" id="status">Menghitung...</div>
+
+  <div id="manual-form" class="form-group" style="display: none;">
+    <label>Lintang (-90 sampai 90):</label>
+    <input type="number" id="lat-input" step="0.0001" required>
+    <label>Bujur (-180 sampai 180):</label>
+    <input type="number" id="lon-input" step="0.0001" required>
+    <div style="margin-top: 8px; text-align: right;">
+      <button class="btn btn-small btn-outline" id="btn-hitung-manual">Hitung</button>
+    </div>
+  </div>
+
+  <div style="margin: 16px 0;">
+    <button class="btn btn-small btn-outline" id="btn-semarang">Semarang</button>
+    <button class="btn btn-small btn-outline" id="btn-user-loc">Koordinat Saya</button>
+  </div>
+
+  <p class="note">Kompas arah Kiblat geografis.</p>
 </div>
 
-<footer>
-  <div class="footer-inner">
-    <div class="footer-brand">SALATIFY</div>
-    <div class="footer-dev">Smart Islamic Companion · Hasan, Luqman, Riza, dan Wisnu</div>
-  </div>
-</footer>
+<script>
+  // =======================
+  // VARIABEL GLOBAL ( deklarasi SATU KALI)
+  // =======================
+  let bearing = 0;       // arah kiblat dari utara (0-360 derajat), tetap dari perhitungan geografis
+  let heading = 0;       // heading perangkat (0-360), 0 bila tidak ada sensor valid
+  let lastValidHeading = 0;
+  let lowPassFilter = 0; // filter sin/cos untuk smoothing heading
 
-<div id="salatify-toast" class="toast"></div>
-<script type="module">
-  import { qibla } from '/static/js/api.js?v=4';
-  import { toast, setupNavbar, setupAuthLinks, setupKembaliDashboard } from '/static/js/app.js';
-  setupNavbar(); setupAuthLinks(); setupKembaliDashboard();
+  // Elemen DOM
+  const compass = document.getElementById('compass');
+  const dial = document.getElementById('dial');
+  const dialRotator = document.querySelector('.dial-rotator');
+  const needle = document.getElementById('needle');
+  const degreeEl = document.getElementById('degree');
+  const directionEl = document.getElementById('direction');
+  const statusEl = document.getElementById('status');
+  const btnKal = document.getElementById('btn-kalibrasi');
+  const btnUlang = document.getElementById('btn-ulas');
+  const manualForm = document.getElementById('manual-form');
+  const latInput = document.getElementById('lat-input');
+  const lonInput = document.getElementById('lon-input');
 
-  const elJarum = document.getElementById('jarum');
-  const elDerajat = document.getElementById('derajat');
-  const elArah = document.getElementById('arah');
-  const elStatus = document.getElementById('status');
+  // Pastikan elemen ada
+  if (!compass || !dial || !degreeEl || !directionEl || !statusEl || !btnKal || !btnUlang || !latInput || !lonInput) {
+    console.error('Kompas elements not found');
+    console.log('Available elements:', {compass, dial, degreeEl, directionEl, statusEl, btnKal, btnUlang, latInput, lonInput});
+  }
 
-  let bearing = 0; // arah kiblat dari utara (derajat)
-  let deviceHeading = 0; // arah perangkat relatif utara
+  // =======================
+  // FUNGSI RUMUS BEARING (Great-circle initial bearing)
+  // =======================
+  function hitungBearing(latUser, lonUser) {
+    // Ka'bah: lat 21.4225, lon 39.8262
+    const lat2 = 21.4225 * Math.PI / 180;
+    const lon2 = 39.8262 * Math.PI / 180;
+    const dl = lon2 - lonUser * Math.PI / 180;
 
-  async function hitung(lat, lon){
-    elStatus.textContent = 'Menghitung...';
-    try{
-      const res = await qibla.hitung({ latitude: lat, longitude: lon });
-      bearing = res.derajat;
-      elDerajat.textContent = res.derajat + '°';
-      elArah.textContent = res.arah;
-      elStatus.textContent = 'Lokasi: ' + lat.toFixed(4) + ', ' + lon.toFixed(4);
-      putar();
-    }catch(err){
-      elStatus.textContent = 'Gagal: ' + err.message;
-      toast(err.message, 'error');
+    const y = Math.sin(dl) * Math.cos(lat2);
+    const x = Math.cos(latUser * Math.PI / 180) * Math.sin(lat2) - Math.sin(latUser * Math.pi / 180) * Math.cos(lat2) * Math.cos(dl);
+
+    let bearing = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+
+    // Validasi: Semarang (-6.9027, 109.5277) harus menghasilkan 294.69°
+    // console.log(`Bearing dari (${latUser}, ${lonUser}): ${bearing.toFixed(2)}°`);
+    
+    // Pastikan return berupa number yang valid
+    return isNaN(bearing) ? 0 : bearing;
+  }
+
+  // FORMAT arah 16 arah mata angin
+  const ARAH_16 = [
+    "Utara", "Utara-Timur Laut", "Timur Laut", "Timur-Timur Laut",
+    "Timur", "Timur-Daya", "Daya", "Daya-Timur",
+    "Selatan", "Barat-Daya", "Barat", "Barat-Barat Daya",
+    "Barat Laut", "Barat-Barat Laut", "Utara-Barat Laut", "Utara-Nbarat Laut",
+  ];
+
+  function formatArah(derajat) {
+    if (derajat === undefined || derajat === null) return "--";
+    const idx = Math.round(derajat / 22.5) % 16;
+    return ARAH_16[idx] || '--';
+  }
+
+  // Normalisasi sudut ke 0-360
+  function normalizeAngle(a) {
+    return ((a % 360) + 360) % 360;
+  }
+
+  // Low-pass filter menggunakan sin/cos (mencegah lompatan 359° -> 0°)
+  function lowPassFilter(newAngle) {
+    const rad = (Math.PI / 180) * newAngle;
+    if (lowPassFilter === 0) {
+      lowPassFilter = newAngle;
+    } else {
+      const sinOld = Math.sin((Math.PI / 180) * lowPassFilter);
+      const cosOld = Math.cos((Math.PI / 180) * lowPassFilter);
+      const sinNew = Math.sin(rad);
+      const cosNew = Math.cos(rad);
+      const combinedSin = sinOld * 0.7 + sinNew * 0.3;
+      const combinedCos = cosOld * 0.7 + cosNew * 0.3;
+      lowPassFilter = Math.atan2(combinedSin, combinedCos) * (180 / Math.PI);
     }
+    return lowPassFilter;
   }
 
-  function putar(){
-    // Jarum menunjuk kiblat: rotasi = bearing - deviceHeading
-    const rot = bearing - deviceHeading;
-    elJarum.style.transform = `translate(-50%,-50%) rotate(${rot}deg)`;
-  }
+  // =======================
+  // APLIKASI ROTASI KE KOMPAS LAPISAN GILIGILIR
+  // =======================
+  function setRotasi() {
+    // 1. Dial berputar oleh -heading (N selalu Utara sebenarnya)
+    if (Number.isFinite(heading) && !isNaN(heading)) {
+      const headingNorm = normalizeAngle(heading);
+      dialRotator.style.transform = `rotate(${-headingNorm}deg)`;
+      
+      // Update status heading
+      statusEl.textContent = 'Arah perangkat: ' + headingNorm.toFixed(1) + '°';
+    } else {
+      // Tanpa sensor valid: dial statis, N di atas
+      dialRotator.style.transform = `rotate(0deg)`;
+      heading = 0;
+      statusEl.textContent = 'Sensor kompas tidak tersedia di perangkat/browser ini. Arahkan N (Utara) ke Utara sebenarnya';
+    }
 
-  // Ambil lokasi via Geolocation API browser
-  if(navigator.geolocation){
-    navigator.geolocation.getCurrentPosition(
-      (pos)=> hitung(pos.coords.latitude, pos.coords.longitude),
-      (err)=>{
-        elStatus.textContent = 'GPS tidak aktif, gunakan lokasi default Jakarta.';
-        hitung(-6.2, 106.8);
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
-  } else {
-    hitung(-6.2, 106.8);
-  }
+    // 2. Needle berputar oleh bearing tetap (294.69°) - INI TIDAK BIARPENDENPADA SENSOR
+    const bearingNum = bearing; // bearing global, sudah pasti dari perhitungan geografis
+    needle.style.transform = `rotate(${bearingNum}deg)`;
 
-  // Sensor orientasi perangkat (DeviceOrientationEvent)
-  if(window.DeviceOrientationEvent){
-    window.addEventListener('deviceorientation', (e)=>{
-      // e.webkitCompassHeading sudah relatif utara (jika tersedia), lain pakai alpha
-      let heading = e.webkitCompassHeading !== null && e.webkitCompassHeading !== undefined ? e.webkitCompassHeading : e.alpha;
-      if(heading !== null && heading !== undefined){
-        deviceHeading = ((360 - heading) % 360 + 360) % 360;
-        putar();
+    // Update degree display
+    degreeEl.textContent = bearing.toFixed(2) + '°';
+
+    // Update arah tulis
+    directionEl.textContent = formatArah(bearing);
+
+    // 3. Indikator selaras (jarum hijau/bergetar bila dalam ±5° dari kiblat)
+    const angleDiff = Math.abs(normalizeAngle(bearing - heading));
+    const isAligned = angleDiff <= 5 || angleDiff >= 360 - 5;
+    const syncIndicator = document.querySelector('.sync-indicator');
+    if (syncIndicator) {
+      if (isAligned) {
+        syncIndicator.style.opacity = '1';
+      } else {
+        syncIndicator.style.opacity = '0.3';
       }
+    }
+
+    // Log debugging
+    console.log(`[Kompas] bearing=${bearing.toFixed(2)}°, heading=${Number.isFinite(heading) ? heading.toFixed(2) : 'N/A'}°, diff=${angleDiff.toFixed(1)}°`, {
+      dialTransform: dialRotator.style.transform,
+      needleTransform: needle.style.transform,
+      isAligned: isAligned
     });
-  } else {
-    elStatus.textContent += ' | Sensor orientasi tidak tersedia di browser ini.';
   }
 
-  document.getElementById('btn-kalibrasi').onclick = ()=>{
-    toast('Putar perangkat dalam pola 8 untuk kalibrasi sensor.');
-  };
-  document.getElementById('btn-ulas').onclick = ()=>{
-    if(navigator.geolocation){
-      navigator.geolocation.getCurrentPosition(
-        (pos)=> hitung(pos.coords.latitude, pos.coords.longitude),
-        ()=> hitung(-6.2, 106.8));
+  // =======================
+  // AMBIL LOKASI USER DENGAN SAFETY TIMEOUT
+  // =======================
+  function ambilLokasi() {
+    // Reset UI ke state loading
+    statusEl.textContent = 'Menghitung lokasi...';
+    manualForm.style.display = 'none';
+    lastValidHeading = 0;
+    lowPassFilter = 0;
+    heading = 0;
+    setRotasi();
+
+    const timeoutId = setTimeout(() => {
+      // Safety timer: jika tidak ada callback dalam 10 detik
+      clearTimeout(timeoutId);
+      statusEl.textContent = 'Lokasi tidak merespons. Izinkan lokasi atau masukkan koordinat manual.';
+      manualForm.style.display = 'block';
+    }, 10000);
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        // Clear safety timeout
+        clearTimeout(timeoutId);
+        hitungDenganLokasi(pos.coords.latitude, pos.coords.longitude);
+      },
+      (err) => {
+        // Clear safety timeout
+        clearTimeout(timeoutId);
+        // ALWAYS update UI di callback error
+        const errMsg = err.code === 1 
+          ? 'Lokasi tidak diakses. Izinkan di browser setting.'
+          : err.code === 2 
+          ? 'Lokasi tidak bisa ditetapkan. Coba koordinat manual.'
+          : 'Error lain: ' + (err.message || 'Unknown error');
+        statusEl.textContent = 'Lokasi tidak bisa diakses. ' + errMsg + ' Arahkan N (Utara) ke Utara sebenarnya';
+        manualForm.style.display = 'block';
+      },
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 }
+    );
+  }
+
+  function hitungDenganLokasi(lat, lon) {
+    // Validate lat/lng ranges
+    if (lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+      statusEl.textContent = 'Koordinat tidak valid. Lintang -90..90, Bujur -180..180. Arahkan N (Utara) ke Utara sebenarnya';
+      manualForm.style.display = 'block';
+      return;
+    }
+
+    const bearing = hitungBearing(lat, lon);
+
+    const derajat = bearing.toFixed(2);
+    degreeEl.textContent = derajat + '°';
+
+    const arah = formatArah(bearing);
+    directionEl.textContent = arah;
+
+    // Simpan ke localStorage
+    savedLocation = {lat, lon};
+    try {
+      localStorage.setItem('lastLocation', JSON.stringify(savedLocation));
+    } catch(e) {
+      // localStorage penuh atau error, lanjutkan saja
+    }
+
+    statusEl.textContent = 'Lokasi: ' + lat.toFixed(4) + ', ' + lon.toFixed(4) +
+      ' | Ka\'bah: 21.4225° N, 39.8262° E';
+
+    // Simpan bearing global dan terapkan rotasi
+    bearing = bearing;
+    setRotasi();
+
+    // Sembunyikan form manual
+    manualForm.style.display = 'none';
+  }
+
+  // =======================
+  // BACA HEADING SENSOR DENGAN FILTER
+  // =======================
+  function bacaHeadingSensor(event) {
+    let heading;
+
+    // iOS: gunakan webkitCompassHeading (0-360, searah jarum jam dari Utara)
+    if (event.webkitCompassHeading !== undefined && event.webkitCompassHeading !== null) {
+      heading = event.webkitCompassHeading;
+    } else if (event.alpha !== null && event.alpha !== undefined) {
+      // Android/Chrome: deviceorientationabsolute
+      heading = (360 - event.alpha) % 360;
+    }
+
+    // HANYA gunakan heading bila benar-benar number terbatas
+    if (heading !== null && !isNaN(heading) && isFinite(heading)) {
+      // Low-pass filter untuk smoothing
+      heading = lowPassFilter(heading);
+      
+      // Hanya update jika perubahan signifikan (> 0.5°) atau pertama kalinya
+      if (Math.abs(heading - lastValidHeading) > 0.5 || lastValidHeading === 0) {
+        heading = normalizeAngle(heading);
+        lastValidHeading = heading;
+        setRotasi();
+      }
+    }
+    // Jika heading tidak valid: jangan update apa-apa, dial tetap statis
+  }
+
+  // =======================
+  // EVENT LISTENER SENSOR
+  // =======================
+  function initSensor() {
+    if (!window.DeviceOrientationEvent) {
+      statusEl.textContent = 'Sensor kompas tidak tersedia di browser ini';
+      setRotasi();
+      return;
+    }
+
+    // Minta izin untuk iOS (wajib user gesture dari tombol)
+    if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      DeviceOrientationEvent.requestPermission()
+        .then((resp) => {
+          if (resp === 'granted') {
+            // Izin diberikan, dengar event
+            window.addEventListener('deviceorientation', (e) => {
+              bacaHeadingSensor(e);
+            });
+            statusEl.textContent = 'Sensor kompas aktif - putar perangkat untuk akurasi';
+          } else {
+            statusEl.textContent = 'Izin device orientation ditolak';
+            setRotasi();
+          }
+        })
+        .catch((err) => {
+          statusEl.textContent = 'Error minta izin: ' + err.message;
+          setRotasi();
+        });
+    } else {
+      // Bukan iOS, langsung dengar event (butuh user gesture terpisah dari tombol)
+      window.addEventListener('deviceorientation', (e) => {
+        bacaHeadingSensor(e);
+      });
+      statusEl.textContent = 'Sensor kompas aktif - putar perangkat untuk akurasi';
+    }
+  }
+
+  // =======================
+  // TOMBOL EVENTS
+  // =======================
+  btnKal.onclick = () => {
+    // Reset filter/offset dan minta izin sensor
+    lastValidHeading = 0;
+    lowPassFilter = 0;
+    heading = 0;
+    bearing = hitungBearing(-6.2, 106.8); // recalculate dulu dengan Jakarta dulu
+    degreeEl.textContent = '0°';
+    directionEl.textContent = '--';
+    statusEl.textContent = 'Mohon putar perangkat dalam pola "8" tiga kali lipat, lalu istirahatkan';
+    
+    if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      DeviceOrientationEvent.requestPermission()
+        .then((resp) => {
+          if (resp === 'granted') {
+            initSensor();
+          }
+        })
+        .catch((err) => {
+          statusEl.textContent = 'Error minta izin: ' + err.message;
+          setRotasi();
+        });
+    } else {
+      initSensor();
     }
   };
+
+  btnUlang.onclick = () => {
+    // Ambil ulang lokasi dan hitung ulang bearing, terapkan ulang rotasi
+    lastValidHeading = 0;
+    lowPassFilter = 0;
+    heading = 0;
+    statusEl.textContent = 'Menghitung ulang...';
+    
+    // Coba ambil lokasi yang tersimpan dulu
+    try {
+      const saved = JSON.parse(localStorage.getItem('lastLocation'));
+      if (saved && saved.lat !== undefined && saved.lon !== undefined) {
+        hitungDenganLokasi(saved.lat, saved.lon);
+      } else {
+        ambilLokasi();
+      }
+    } catch(e) {
+      ambilLokasi();
+    }
+  };
+
+  // Setel quick preset buttons
+  document.getElementById('btn-semarang').onclick = () => {
+    // Pakkoordinat Semarang langsung tanpa geolocation
+    hitungDenganLokasi(-6.9667, 110.4167);
+  };
+
+  document.getElementById('btn-user-loc').onclick = () => {
+    // Gunakan koordinat yang tersimpan atau koordinat default user
+    const saved = JSON.parse(localStorage.getItem('lastLocation'));
+    if (saved && saved.lat !== undefined && saved.lon !== undefined) {
+      hitungDenganLokasi(saved.lat, saved.lon);
+    } else {
+      // Default: koordinat dari user yang dilaporkan
+      hitungDenganLokasi(-6.9027, 109.5277);
+    }
+  };
+
+  // =======================
+  // INISIALISASI AWAL
+  // =======================
+  // Coba ambil lokasi yang tersimpan dulu
+  try {
+    const saved = JSON.parse(localStorage.getItem('lastLocation'));
+    if (saved && saved.lat !== undefined && saved.lon !== undefined) {
+      hitungDenganLokasi(saved.lat, saved.lon);
+    } else {
+      // Tidak ada yang tersimpan, coba geolocation
+      ambilLokasi();
+    }
+  } catch(e) {
+    // localStorage error, coba geolocation
+    ambilLokasi();
+  }
+
+  // Inisialisasi sensor jika izin sudah diberikan
+  initSensor();
+
+  // Konsol debugging - nilai awal
+  console.log('=== Kompas Arah Kiblat Dimulai ===');
+  console.log('Bearing awal:', bearing);
+  console.log('Heading awal:', heading);
+  console.log('Low-pass filter awal:', lowPassFilter);
 </script>
 </body>
 </html>

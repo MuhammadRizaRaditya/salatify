@@ -41,11 +41,16 @@ class DashboardController:
         now = get_current_datetime(self.timezone_str)
         return now.strftime("%H:%M:%S")
 
-    def jadwal_hari_ini(self, latitude, longitude, metode="mwml"):
+    def jadwal_hari_ini(self, latitude, longitude, metode="kemenag"):
         today = get_current_datetime(self.timezone_str).strftime("%Y-%m-%d")
         row = (
             self.session.query(JadwalSholat)
-            .filter_by(tanggal=today)
+            .filter_by(
+                tanggal=today,
+                metode=metode,
+                latitude=str(latitude),
+                longitude=str(longitude),
+            )
             .first()
         )
         if row:

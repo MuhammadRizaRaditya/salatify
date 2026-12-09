@@ -84,7 +84,33 @@ class QiblaScreen(Screen):
                 self.lbl_arah.text = self.ctrl.arah_teks(derajat)
                 self.lbl_status.text = f"Lokasi: {lat}, {lon}"
 
-    def update_compass(self, bearing):
-        # bearing: arah perangkat relatif Utara (derajat)
-        # Kompas menunjuk kiblat: putar agar 0° sejajar kiblat
-        self.lbl_status.text = f"Sensor orientasi: {bearing}°"
+    def update_compass(self, bearing, device_heading=0):
+        """Putar kompas berdasarkan bearing kiblat dan heading sensor.
+        
+        bearing: bearing absolut ke Ka'bah dari utara (0-360 derajat)
+        device_heading: heading sensor perangkat (0 jika tidak ada sensor),
+                          dalam derajat di mana 0° = Utara
+        
+        Rumus: rotasi_total = bearing - device_heading
+        Jika device_heading=0 (tanpa sensor), rotasi_total = bearing
+        """
+        if device_heading is None or device_heading == '':
+            device_heading = 0
+        device_heading = float(device_heading)
+        bearing = float(bearing) if bearing is not None else 0.0
+        
+        # Normalisasi bearing ke 0-360
+        bearing = bearing % 360
+        device_heading = device_heading % 360
+        
+        # Total rotasi dari Utara: kurangi heading sensor dari bearing kiblat
+        rot_total = bearing - device_heading
+        rot_total = (rot_total + 360) % 360
+        
+        # Terapkan rotasi ke needle dengan pivot di center (200, 200)
+        # Kivy canvas transform origin harus dicenter
+        self.lbl_status.text = f"Sensor orientasi: {bearing}° ({device_heading}° heading)"
+        
+        # Buat animasi rotasi yang halus
+        anim = Animation(rotation=rot_total, duration=0.8, transition='out_quad')
+        anim.start(self.root.ids.get('compass_card', card))
