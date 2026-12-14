@@ -1,4 +1,4 @@
-const CACHE_NAME = 'salatify-v7';
+const CACHE_NAME = 'salatify-v8';
 const ASSETS = [
   '/web/index.html',
   '/web/login.html',
@@ -20,16 +20,27 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (e)=>{
-  e.waitUntil(caches.open(CACHE_NAME).then((c)=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));
+  e.waitUntil(
+    caches.open(CACHE_NAME).then((c)=>c.addAll(ASSETS)).catch(()=>{}).then(()=>self.skipWaiting())
+  );
 });
 
 self.addEventListener('fetch', (e)=>{
-  const url = new URL(e.request.url);
-  if(url.origin === location.origin){
-    e.respondWith(
-      caches.match(e.request).then((r)=> r || fetch(e.request))
-    );
-  }
+  const { request } = e;
+  if(request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if(url.origin !== location.origin) return;
+  const path = url.pathname;
+  if(!path.startsWith('/web/') && !path.startsWith('/static/')) return;
+  e.respondWith(
+    fetch(request).then((res)=>{
+      if(res.ok){
+        const clone = res.clone();
+        caches.open(CACHE_NAME).then((c)=>c.put(request, clone));
+      }
+      return res;
+    }).catch(()=> caches.match(request, {ignoreSearch:true}))
+  );
 });
 
 self.addEventListener('activate', (e)=>{

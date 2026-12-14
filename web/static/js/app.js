@@ -16,8 +16,35 @@ export function toast(msg, type='success'){
     document.body.appendChild(el);
   }
   el.innerHTML = `<div class="icon">${type==='success'?'✓':'!'}</div><div>${escapeHtml(msg)}</div>`;
-  el.style.display = 'flex';
-  setTimeout(()=>{ el.style.display='none'; }, 3000);
+  el.classList.toggle('error', type !== 'success');
+  el.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(()=>{ el.classList.remove('show'); }, type === 'success' ? 3000 : 4500);
+}
+
+const EYE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+const EYE_OFF = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.06M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><path d="M18.5 5.5a18.45 18.45 0 0 1 3.52 3.52M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
+
+export function setupPasswordToggles(){
+  document.querySelectorAll('.password-field').forEach((wrap)=>{
+    const input = wrap.querySelector('input');
+    const btn = wrap.querySelector('.password-toggle');
+    if(!input || !btn || wrap.dataset.ready) return;
+    wrap.dataset.ready = '1';
+    const render=(show)=>{
+      btn.innerHTML = show ? EYE_OFF : EYE;
+      btn.setAttribute('aria-pressed', String(show));
+      btn.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
+      btn.title = show ? 'Sembunyikan password' : 'Tampilkan password';
+      input.type = show ? 'text' : 'password';
+    };
+    btn.addEventListener('click',()=>{
+      const show = input.type !== 'text';
+      render(show);
+      input.focus();
+    });
+    render(false);
+  });
 }
 
 export function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c])); }
@@ -68,9 +95,8 @@ export function setupAuthLinks(){
   guestOnly.forEach(el=> el.style.display = hasToken && !user.is_guest ? '' : 'none');
   const logoutBtn = document.getElementById('btn-logout');
   if(logoutBtn){
-    logoutBtn.onclick = async (e)=>{
+    logoutBtn.onclick = (e)=>{
       e.preventDefault();
-      try{ await users.logout(); }catch{}
       removeToken();
       toast('Berhasil keluar');
       window.location.href = '/web/index.html';
@@ -130,6 +156,7 @@ export function requireAuth(){
 }
 
 // PWA service worker registration
+setupPasswordToggles();
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('/sw.js').catch(()=>{});
 }

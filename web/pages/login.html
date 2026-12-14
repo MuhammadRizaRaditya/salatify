@@ -34,18 +34,19 @@
         <div style="text-align:center;margin-bottom:22px">
           <div style="font-size:0.8rem;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:var(--accent);margin-bottom:6px">Masuk</div>
           <h2 style="font-family:var(--font-heading);font-size:1.6rem;font-weight:700;color:var(--primary);margin:6px 0 4px">Selamat datang kembali</h2>
-          <p style="color:var(--text-muted);font-size:0.92">Masukkan kredensial akun Anda.</p>
+          <p style="color:var(--text-muted);font-size:0.92">Masuk dengan email atau username Anda.</p>
         </div>
 
         <form id="form-login" novalidate>
+          <div id="login-error" role="alert" class="form-error"></div>
           <div class="form-group">
-            <label for="login-username">Username atau Email</label>
-            <input type="text" id="login-username" name="username" placeholder="Masukkan username atau email" required autocomplete="username">
+            <label for="login-identifier">Email atau Username</label>
+            <input type="text" id="login-identifier" name="username" placeholder="nama@email.com atau username" required autocomplete="username" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" autofocus>
           </div>
-          <div class="form-group">
+          <div class="form-group password-field">
             <label for="login-password">Password</label>
             <input type="password" id="login-password" name="password" placeholder="Masukkan password" required autocomplete="current-password">
-            <div class="input-hint">Minimal 8 karakter</div>
+            <button type="button" id="toggle-password" class="password-toggle" aria-label="Tampilkan password" aria-pressed="false"></button>
           </div>
           <button type="submit" class="btn btn-primary" style="width:100%;margin-top:8px">Masuk</button>
         </form>
@@ -77,29 +78,77 @@
 
 <div id="salatify-toast" class="toast"></div>
 <script type="module">
-  import { api } from '/static/js/api.js?v=4';
-  import { toast, requireAuth } from '/static/js/app.js';
+  import { api } from '/static/js/api.js?v=5';
+  import { toast } from '/static/js/app.js';
   const form = document.getElementById('form-login');
   const btnGuest = document.getElementById('btn-guest');
+  const elError = document.getElementById('login-error');
+  const elIdentifier = document.getElementById('login-identifier');
+  const elPassword = document.getElementById('login-password');
+  const btnSubmit = form.querySelector('button[type="submit"]');
+
+  function showError(msg){
+    elError.textContent = msg;
+    elError.classList.add('show');
+  }
+  function clearError(){
+    elError.textContent = '';
+    elError.classList.remove('show');
+  }
+  elIdentifier.addEventListener('input', clearError);
+  elPassword.addEventListener('input', clearError);
+
+  function isValidEmail(s){
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+  }
+
+  function setProcessing(processing){
+    btnSubmit.disabled = processing;
+    btnGuest.disabled = processing;
+    btnSubmit.textContent = processing ? 'Memproses…' : 'Masuk';
+  }
+
+  async function finishAuth(data){
+    localStorage.setItem('salatify_token', data.access_token);
+    const me = await api('/users/me');
+    localStorage.setItem('salatify_user', JSON.stringify({
+      username: me.username,
+      email: me.email,
+      is_guest: !!me.is_guest
+    }));
+    toast('Berhasil masuk');
+    setTimeout(()=>{ window.location.href = '/web/dashboard.html'; }, 700);
+  }
+
   form.addEventListener('submit', async (e)=>{
     e.preventDefault();
-    const fd = new FormData(form);
+    clearError();
+    const identifier = String(elIdentifier.value || '').trim();
+    const password = String(elPassword.value || '');
+    if(!identifier){ return showError('Email atau username harus diisi.'); }
+    if(identifier.includes('@') && !isValidEmail(identifier)){
+      return showError('Format email tidak valid. Contoh: nama@email.com');
+    }
+    if(!password){ return showError('Password harus diisi.'); }
+    setProcessing(true);
     try{
-      const data = await api('/auth/login', { method:'POST', body: Object.fromEntries(fd), auth:false });
-      localStorage.setItem('salatify_token', data.access_token);
-      localStorage.setItem('salatify_user', JSON.stringify(data));
-      toast('Berhasil masuk');
-      setTimeout(()=>{ window.location.href = '/web/dashboard.html'; }, 700);
-    }catch(err){ toast(err.message, 'error'); }
+      const data = await api('/auth/login', { method:'POST', body: { username: identifier, password }, auth:false });
+      await finishAuth(data);
+    }catch(err){
+      setProcessing(false);
+      showError(err.message || 'Gagal masuk.');
+      toast(err.message, 'error');
+    }
   });
   btnGuest.addEventListener('click', async ()=>{
+    setProcessing(true);
     try{
       const data = await api('/auth/guest', { method:'POST', auth:false });
-      localStorage.setItem('salatify_token', data.access_token);
-      localStorage.setItem('salatify_user', JSON.stringify(data));
-      toast('Mode tamu aktif');
-      setTimeout(()=>{ window.location.href = '/web/dashboard.html'; }, 700);
-    }catch(err){ toast(err.message,'error'); }
+      await finishAuth(data);
+    }catch(err){
+      setProcessing(false);
+      toast(err.message,'error');
+    }
   });
 </script>
 </body>

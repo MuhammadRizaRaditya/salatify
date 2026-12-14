@@ -38,6 +38,7 @@
         </div>
 
         <form id="form-register" novalidate>
+          <div id="register-error" class="form-error" role="alert" aria-live="polite"></div>
           <div class="form-group">
             <label for="reg-username">Username</label>
             <input type="text" id="reg-username" name="username" placeholder="Masukkan username" required autocomplete="username">
@@ -46,16 +47,18 @@
             <label for="reg-email">Email</label>
             <input type="email" id="reg-email" name="email" placeholder="contoh@email.com" required autocomplete="email">
           </div>
-          <div class="form-group">
+          <div class="form-group password-field">
             <label for="reg-password">Password</label>
             <input type="password" id="reg-password" name="password" placeholder="Minimal 8 karakter" required autocomplete="new-password">
+            <button type="button" class="password-toggle" aria-label="Tampilkan password" aria-pressed="false"></button>
             <div class="input-hint">Password akan di-hash, tidak disimpan sebagai teks biasa.</div>
           </div>
-          <div class="form-group">
+          <div class="form-group password-field">
             <label for="reg-password2">Konfirmasi Password</label>
             <input type="password" id="reg-password2" name="confirm_password" placeholder="Ketik ulang password" required autocomplete="new-password">
+            <button type="button" class="password-toggle" aria-label="Tampilkan password" aria-pressed="false"></button>
           </div>
-          <button type="submit" class="btn btn-primary" style="width:100%;margin-top:8px">Daftar</button>
+          <button type="submit" id="btn-register" class="btn btn-primary" style="width:100%;margin-top:8px">Daftar</button>
         </form>
 
         <p class="auth-switch">
@@ -79,19 +82,47 @@
 
 <div id="salatify-toast" class="toast"></div>
 <script type="module">
-  import { api } from '/static/js/api.js?v=4';
+  import { api } from '/static/js/api.js?v=5';
   import { toast } from '/static/js/app.js';
   const form = document.getElementById('form-register');
+  const btn = document.getElementById('btn-register');
+  const elError = document.getElementById('register-error');
+
+  function showError(msg){
+    elError.textContent = msg;
+    elError.classList.add('show');
+  }
+  function clearError(){
+    elError.textContent = '';
+    elError.classList.remove('show');
+  }
+  form.addEventListener('input', clearError);
+
+  function setProcessing(processing){
+    btn.disabled = processing;
+    btn.textContent = processing ? 'Memproses…' : 'Daftar';
+  }
+
   form.addEventListener('submit', async (e)=>{
     e.preventDefault();
+    clearError();
     const fd = new FormData(form);
     const d = Object.fromEntries(fd);
-    if(d.password !== d.password2){ return toast('Konfirmasi password tidak cocok.', 'error'); }
+    d.username = String(d.username || '').trim();
+    d.email = String(d.email || '').trim();
+    if(!d.username){ return showError('Username wajib diisi.'); }
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)){ return showError('Format email tidak valid. Contoh: nama@email.com'); }
+    if(String(d.password || '').length < 8){ return showError('Password minimal 8 karakter.'); }
+    if(d.password !== d.confirm_password){ return showError('Konfirmasi password tidak cocok.'); }
+    setProcessing(true);
     try{
       await api('/auth/register', { method:'POST', body: d, auth:false });
-      toast('Registrasi berhasil. Silakan masuk.');
-      setTimeout(()=>{ window.location.href = '/web/login.html'; }, 800);
-    }catch(err){ toast(err.message,'error'); }
+      toast('Registrasi berhasil. Silakan masuk dengan email atau username Anda.');
+      setTimeout(()=>{ window.location.href = '/web/login.html'; }, 1200);
+    }catch(err){
+      setProcessing(false);
+      showError(err.message || 'Pendaftaran gagal. Coba lagi.');
+    }
   });
 </script>
 </body>
