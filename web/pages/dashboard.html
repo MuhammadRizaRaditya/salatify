@@ -108,8 +108,8 @@
 
 <div id="salatify-toast" class="toast"></div>
 <script type="module">
-  import { api } from '/static/js/api.js?v=4';
-  import { toast, setupNavbar, setupAuthLinks, setupUserMenu, countdownTo, updateCountdown, formatDateID } from '/static/js/app.js';
+  import { api } from '/static/js/api.js?v=5';
+  import { toast, setupNavbar, setupAuthLinks, setupUserMenu, countdownTo, formatDateID } from '/static/js/app.js';
 
   setupNavbar();
   setupAuthLinks();
@@ -134,32 +134,92 @@
   elTgl.textContent = formatDateID(new Date());
   setInterval(()=>{ elJam.textContent = new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); },1000);
 
-  let timer;
-  async function load(){
+  const keys = ['subuh','dzuhur','ashar','maghrib','isya'];
+  const labels = ['Subuh','Dzuhur','Ashar','Maghrib','Isya'];
+  const DEFAULT = { latitude:'-6.2', longitude:'106.8', lokasi:'-6.2000, 106.8000' };
+  let lokasiNow = { ...DEFAULT };
+  let timer = null;
+  let data = null;
+
+  function simpanLokasi(lat, lon, nama){
+    lokasiNow = { latitude:String(lat), longitude:String(lon), lokasi:nama||(lat+','+lon) };
+    try{ localStorage.setItem('salatify_loc_lat', lokasiNow.latitude); }catch{}
+    try{ localStorage.setItem('salatify_loc_lon', lokasiNow.longitude); }catch{}
+    try{ localStorage.setItem('salatify_loc_nama', lokasiNow.lokasi); }catch{}
+  }
+  function muatLokasiDisimpan(){
     try{
-      const data = await api('/prayer/jadwal', { params: { latitude:'-6.2', longitude:'106.8', metode:'mwml' } });
-      const keys = ['subuh','dzuhur','ashar','maghrib','isya'];
-      const labels = ['Subuh','Dzuhur','Ashar','Maghrib','Isya'];
+      const lat = localStorage.getItem('salatify_loc_lat');
+      const lon = localStorage.getItem('salatify_loc_lon');
+      const nm = localStorage.getItem('salatify_loc_nama');
+      if(lat && lon) return { latitude:lat, longitude:lon, lokasi:nm||(lat+','+lon) };
+    }catch{}
+    return null;
+  }
+  function resolveLokasi(){
+    const simpan = muatLokasiDisimpan();
+    if(simpan) return Promise.resolve(simpan);
+    return new Promise((resolve)=>{
+      if(!navigator.geolocation){ resolve(DEFAULT); return; }
+      navigator.geolocation.getCurrentPosition(
+        (pos)=>resolve({ latitude:String(pos.coords.latitude), longitude:String(pos.coords.longitude), lokasi: pos.coords.latitude.toFixed(4)+', '+pos.coords.longitude.toFixed(4) }),
+        ()=>resolve(DEFAULT),
+        { enableHighAccuracy:false, timeout:5000, maximumAge:0 }
+      );
+    });
+  }
+
+  function tanggalLokal(){
+    const d = new Date();
+    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  }
+
+  function hitungBesok(hhmm){
+    const now = new Date();
+    const [h,m] = hhmm.split(':').map(Number);
+    const t = new Date(now); t.setDate(t.getDate()+1); t.setHours(h,m,0,0);
+    const sec = Math.max(0, Math.floor((t-now)/1000));
+    const hh = Math.floor(sec/3600); const mm = Math.floor((sec%3600)/60); const ss = sec%60;
+    return (hh>0?hh+':':'')+String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');
+  }
+
+  function pilihBerikutnya(){
+    if(!data) return null;
+    for(const k of keys){
+      if(countdownTo(data[k]) !== null) return {nama:k, waktu:data[k], besok:false};
+    }
+    return {nama:'subuh', waktu:data.subuh, besok:true}; // semua lewat -> subuh besok
+  }
+
+  function tik(){
+    const nxt = pilihBerikutnya();
+    if(!nxt){ lblSholat.textContent='Sholat berikutnya'; elCount.textContent='--:--'; return; }
+    const idx = keys.indexOf(nxt.nama);
+    lblSholat.textContent = (nxt.besok?'Sholat berikutnya (besok): ':'Sholat berikutnya: ') + (idx>=0?labels[idx]:nxt.nama);
+    elCount.textContent = nxt.besok ? hitungBesok(nxt.waktu) : countdownTo(nxt.waktu);
+    keys.forEach(k=>{ const e=document.getElementById('cd-'+k); if(e) e.textContent = countdownTo(data[k])||'--:--'; });
+  }
+
+  async function load(lat, lon, metode){
+    try{
+      data = await api('/prayer/jadwal', { params: { latitude:lat, longitude:lon, metode:metode||'mwml', tanggal:tanggalLokal() } });
       grid.innerHTML = keys.map((k,i)=>`<div class="prayer-item"><span class="name">${labels[i]}</span><span class="time">${data[k]||'--:--'}</span><span class="countdown" id="cd-${k}">--:--</span></div>`).join('');
-      // next prayer
-      const now = new Date();
-      const urutan = ['subuh','dzuhur','ashar','maghrib','isya'];
-      let next = null;
-      for(const k of urutan){
-        const cd = countdownTo(data[k]);
-        if(cd){ next = {nama:k, waktu:data[k]}; break; }
-      }
-      if(next){
-        lblSholat.textContent = 'Sholat berikutnya: ' + labels[urutan.indexOf(next.nama)];
-        elCount.textContent = countdownTo(next.waktu);
-        clearInterval(timer);
-        timer = setInterval(()=>{ elCount.textContent = countdownTo(next.waktu); }, 1000);
-        keys.forEach(k=>{ const e=document.getElementById('cd-'+k); if(e) e.textContent = countdownTo(data[k]); });
-      }
+      clearInterval(timer);
+      timer = setInterval(tik, 1000);
+      tik();
     }catch(err){ toast('Gagal memuat jadwal: '+err.message,'error'); }
   }
-  load();
-  btnRefresh.onclick = load;
+
+  resolveLokasi().then((loc)=>{
+    simpanLokasi(loc.latitude, loc.longitude, loc.lokasi);
+    load(loc.latitude, loc.longitude, 'mwml');
+  });
+
+  btnRefresh.onclick = ()=>{
+    clearInterval(timer);
+    timer = null;
+    load(lokasiNow.latitude, lokasiNow.longitude, 'mwml');
+  };
 
   // ringkasan dzikir
   try{

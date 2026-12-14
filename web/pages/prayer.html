@@ -64,7 +64,7 @@
 
 <div id="salatify-toast" class="toast"></div>
 <script type="module">
-  import { api } from '/static/js/api.js?v=4';
+  import { api } from '/static/js/api.js?v=5';
   import { toast, setupNavbar, setupAuthLinks, setupKembaliDashboard } from '/static/js/app.js';
   setupNavbar(); setupAuthLinks(); setupKembaliDashboard();
 
@@ -75,34 +75,82 @@
   const btnSimpan = document.getElementById('btn-simpan');
   const labels = ['Subuh','Dzuhur','Ashar','Maghrib','Isya'];
   const keys = ['subuh','dzuhur','ashar','maghrib','isya'];
+  const DEFAULT = { latitude:'-6.2', longitude:'106.8', lokasi:'-6.2000, 106.8000' };
+  let lokasiNow = { ...DEFAULT };
 
-  async function load(){
+  function simpanLokasi(lat, lon, nama){
+    lokasiNow = { latitude:String(lat), longitude:String(lon), lokasi:nama||(lat+','+lon) };
+    try{ localStorage.setItem('salatify_loc_lat', lokasiNow.latitude); }catch{}
+    try{ localStorage.setItem('salatify_loc_lon', lokasiNow.longitude); }catch{}
+    try{ localStorage.setItem('salatify_loc_nama', lokasiNow.lokasi); }catch{}
+  }
+  function muatLokasiDisimpan(){
     try{
-      const data = await api('/prayer/jadwal', { params: { latitude:'-6.2', longitude:'106.8', metode:'mwml' } });
+      const lat = localStorage.getItem('salatify_loc_lat');
+      const lon = localStorage.getItem('salatify_loc_lon');
+      const nm = localStorage.getItem('salatify_loc_nama');
+      if(lat && lon) return { latitude:lat, longitude:lon, lokasi:nm||(lat+','+lon) };
+    }catch{}
+    return null;
+  }
+  function resolveLokasi(){
+    const simpan = muatLokasiDisimpan();
+    if(simpan) return Promise.resolve(simpan);
+    return new Promise((resolve)=>{
+      if(!navigator.geolocation){ resolve(DEFAULT); return; }
+      navigator.geolocation.getCurrentPosition(
+        (pos)=>resolve({ latitude:String(pos.coords.latitude), longitude:String(pos.coords.longitude), lokasi: pos.coords.latitude.toFixed(4)+', '+pos.coords.longitude.toFixed(4) }),
+        ()=>resolve(DEFAULT),
+        { enableHighAccuracy:false, timeout:5000, maximumAge:0 }
+      );
+    });
+  }
+  function tanggalLokal(){
+    const d = new Date();
+    return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  }
+
+  async function load(lat, lon, metode){
+    try{
+      const data = await api('/prayer/jadwal', { params: { latitude:lat, longitude:lon, metode:metode||'mwml', tanggal:tanggalLokal() } });
       elMsg.style.display='none';
-      elLokasi.textContent = (data.lokasi||'-6.2, 106.8');
+      elLokasi.textContent = data.lokasi || lokasiNow.lokasi;
+      lokasiNow = { latitude:String(data.latitude||lat), longitude:String(data.longitude||lon), lokasi:data.lokasi||lokasiNow.lokasi };
       grid.innerHTML = keys.map((k,i)=>`<div class="prayer-item"><span class="name">${labels[i]}</span><span class="time">${data[k]||'--:--'}</span></div>`).join('');
     }catch(err){
       elMsg.style.display='block';
       toast('Gagal memuat jadwal: '+err.message,'error');
     }
   }
-  load();
 
-  // Simpan preferensi
+  // Preferensi tersimpan (hanya jika login)
   try{
     const pref = await api('/prayer/preferensi');
-    if(pref.latitude) elLokasi.textContent = pref.latitude + ', ' + pref.longitude;
+    if(pref.latitude && pref.longitude){
+      lokasiNow = { latitude:pref.latitude, longitude:pref.longitude, lokasi:pref.lokasi||(pref.latitude+','+pref.longitude) };
+      elLokasi.textContent = lokasiNow.lokasi;
+      simpanLokasi(pref.latitude, pref.longitude, pref.lokasi);
+    }
     if(pref.metode) elMetode.value = pref.metode;
   }catch{}
+
+  resolveLokasi().then((loc)=>{
+    if(!lokasiNow.latitude || lokasiNow.latitude===DEFAULT.latitude){
+      simpanLokasi(loc.latitude, loc.longitude, loc.lokasi);
+      elLokasi.textContent = lokasiNow.lokasi;
+    }
+    load(lokasiNow.latitude, lokasiNow.longitude, elMetode.value||'mwml');
+  });
+
   btnSimpan.onclick = async ()=>{
     try{
       await api('/prayer/preferensi', {
         method:'PUT',
-        body: { lokasi: elLokasi.textContent, latitude:'-6.2', longitude:'106.8', metode: elMetode.value }
+        body: { lokasi: lokasiNow.lokasi, latitude: lokasiNow.latitude, longitude: lokasiNow.longitude, metode: elMetode.value }
       });
+      simpanLokasi(lokasiNow.latitude, lokasiNow.longitude, lokasiNow.lokasi);
       toast('Preferensi disimpan');
-      load();
+      load(lokasiNow.latitude, lokasiNow.longitude, elMetode.value);
     }catch(err){ toast(err.message,'error'); }
   };
 </script>

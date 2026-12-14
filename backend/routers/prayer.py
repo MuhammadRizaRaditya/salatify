@@ -1,6 +1,6 @@
 """Router jadwal sholat dan preferensi."""
 
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
@@ -12,6 +12,27 @@ from backend.services.prayer_service import PrayerService
 
 router = APIRouter(prefix="/prayer", tags=["Jadwal Sholat"])
 service = PrayerService()
+
+JAKARTA = timezone(timedelta(hours=7))  # Asia/Jakarta, tanpa DST
+
+
+def _jakarta_today() -> str:
+    return datetime.now(JAKARTA).strftime("%Y-%m-%d")
+
+
+def _to_aladhan_date(ymd: str) -> str:
+    """Konversi YYYY-MM-DD -> DD-MM-YYYY (format tanggal yang diinginkan Aladhan)."""
+    y, m, d = ymd.split('-')
+    return f"{d}-{m}-{y}"
+
+
+def _jadwal_query(db: Session, target: str, latitude: str, longitude: str, metode: str):
+    return db.query(JadwalSholat).filter(
+        JadwalSholat.tanggal == target,
+        JadwalSholat.latitude == latitude,
+        JadwalSholat.longitude == longitude,
+        JadwalSholat.metode == metode,
+    )
 
 
 def _to_out(row: JadwalSholat) -> PrayerTimeOut:
@@ -32,29 +53,29 @@ def jadwal_hari_ini(
     tanggal: str | None = Query(None),
     db: Session = Depends(get_db),
 ):
-    target = tanggal or datetime.utcnow().strftime("%Y-%m-%d")
-    data = service.get_timings(latitude, longitude, metode, target)
+    target = tanggal or _jakarta_today()
+    data = service.get_timings(latitude, longitude, metode, _to_aladhan_date(target))
     if not data:
-        row = db.query(JadwalSholat).filter(JadwalSholat.tanggal == target).first()
+        row = _jadwal_query(db, target, latitude, longitude, metode).first()
         if not row:
             raise HTTPException(status_code=404, detail="Jadwal sholat tidak tersedia.")
         return _to_out(row)
     # simpan ke DB
-    row = db.query(JadwalSholat).filter(JadwalSholat.tanggal == target).first()
+    row = _jadwal_query(db, target, latitude, longitude, metode).first()
     lokasi = f"{latitude},{longitude}"
     if not row:
         row = JadwalSholat(
             tanggal=target, subuh=data.get("subuh"), dzuhur=data.get("dzuhur"),
             ashar=data.get("ashar"), maghrib=data.get("maghrib"), isya=data.get("isya"),
             lokasi=lokasi, latitude=latitude, longitude=longitude, metode=metode,
-            diperbarui_pada=datetime.utcnow(),
+            diperbarui_pada=datetime.now(JAKARTA),
         )
         db.add(row)
     else:
         row.subuh = data.get("subuh"); row.dzuhur = data.get("dzuhur")
         row.ashar = data.get("ashar"); row.maghrib = data.get("maghrib"); row.isya = data.get("isya")
         row.lokasi = lokasi; row.latitude = latitude; row.longitude = longitude; row.metode = metode
-        row.diperbarui_pada = datetime.utcnow()
+        row.diperbarui_pada = datetime.now(JAKARTA)
     db.commit()
     db.refresh(row)
     return _to_out(row)

@@ -63,7 +63,7 @@ export function countdownTo(hhmm){
   const now = new Date();
   const [h,m] = hhmm.split(':').map(Number);
   const target = new Date(now); target.setHours(h,m,0,0);
-  if(target <= now) target.setDate(target.getDate()+1);
+  if(target <= now) return null; // sudah lewat hari ini, jangan geser ke besok
   const sec = Math.max(0, Math.floor((target-now)/1000));
   const hh = Math.floor(sec/3600); const mm = Math.floor((sec%3600)/60); const ss = sec%60;
   return (hh>0?hh+':':'')+String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');
@@ -71,7 +71,15 @@ export function countdownTo(hhmm){
 
 export function updateCountdown(el, waktu){
   if(!el || !waktu) return;
-  el.textContent = countdownTo(waktu);
+  const cd = countdownTo(waktu);
+  el.textContent = cd === null ? '--:--' : cd;
+}
+
+export function formatCountdown(seconds){
+  if(seconds === null || seconds === undefined || seconds < 0) return '--:--';
+  const sec = Math.max(0, Math.floor(seconds));
+  const hh = Math.floor(sec/3600); const mm = Math.floor((sec%3600)/60); const ss = sec%60;
+  return (hh>0?hh+':':'')+String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');
 }
 
 export function setupNavbar(){

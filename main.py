@@ -2,6 +2,7 @@
 
 import os
 from kivy.core.window import Window
+from kivy.clock import Clock
 from kivy.uix.screenmanager import ScreenManager, NoTransition
 from kivymd.app import MDApp
 
@@ -14,6 +15,7 @@ from controllers.dzikir_controller import DzikirController
 from controllers.doa_controller import DoaController
 from controllers.quran_controller import QuranController
 from services.location_service import LocationService
+from services.compass_service import CompassService
 from services.notification_service import NotificationService
 from services.audio_service import AudioService
 from views.splash_screen import SplashScreen
@@ -47,6 +49,7 @@ class SalatifyApp(MDApp):
         self.session = get_session()
 
         self.location = LocationService()
+        self.compass = CompassService()
         self.notification = NotificationService()
         self.audio = AudioService()
 
@@ -80,7 +83,18 @@ class SalatifyApp(MDApp):
         sm.add_widget(RegisterScreen(auth_controller=self.auth))
         sm.add_widget(DashboardScreen(dashboard_controller=self.dashboard))
         sm.add_widget(PrayerScreen(prayer_controller=self.prayer))
-        sm.add_widget(QiblaScreen(qibla_controller=self.qibla, location_service=self.location))
+        self.qibla_screen = QiblaScreen(qibla_controller=self.qibla, location_service=self.location, compass_service=self.compass)
+        sm.add_widget(self.qibla_screen)
+
+        # Hubungkan callback lokasi dan kompas ke UI (jalankan di thread UI).
+        self.location.on_location = lambda loc: Clock.schedule_once(
+            lambda dt: self.qibla_screen.update_location(loc.get("lat"), loc.get("lon")))
+        self.location.on_status = lambda msg: Clock.schedule_once(
+            lambda dt: self.qibla_screen.set_status(msg))
+        self.compass.on_compass = lambda b: Clock.schedule_once(
+            lambda dt: self.qibla_screen.update_compass(b))
+        self.compass.on_status = lambda msg: Clock.schedule_once(
+            lambda dt: self.qibla_screen.set_status(msg))
         sm.add_widget(DzikirScreen(dzikir_controller=self.dzikir))
         sm.add_widget(DoaScreen(doa_controller=self.doa))
         sm.add_widget(DoaDetailScreen(doa_controller=self.doa))

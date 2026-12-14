@@ -1,4 +1,4 @@
-const CACHE_NAME = 'salatify-v8';
+const CACHE_NAME = 'salatify-v9';
 const ASSETS = [
   '/web/index.html',
   '/web/login.html',
