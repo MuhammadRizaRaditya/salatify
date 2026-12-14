@@ -32,32 +32,14 @@ PRAYER_LABELS = {
 
 # Metode perhitungan sholat
 CALCULATION_METHODS = {
-    "kemenag": "Kementerian Agama RI",
+    "mwml": "Kementerian Agama RI",
     "isna": "ISNA (Amerika)",
     "makkah": "Majlis Ugama Makkah",
     "karachi": "Majlis Ugama Karachi",
     "tehran": "Institut Geofisik Tehran",
 }
 
-DEFAULT_CALC_METHOD = "kemenag"
-
-# Kode metode perhitungan untuk API Aladhan (angka, bukan string).
-ALADHAN_METHOD_IDS = {
-    "kemenag": 20,
-    "isna": 2,
-    "makkah": 4,
-    "karachi": 1,
-    "tehran": 7,
-    # Alias lama yang masih mungkin tersimpan di database/pengaturan.
-    "mwml": 20,
-}
-
-
-def metode_ke_id(metode=None):
-    """Ubah kunci metode menjadi ID Aladhan; fallback ke Kemenag jika tidak diketahui."""
-    if not metode:
-        return ALADHAN_METHOD_IDS[DEFAULT_CALC_METHOD]
-    return ALADHAN_METHOD_IDS.get(metode, ALADHAN_METHOD_IDS[DEFAULT_CALC_METHOD])
+DEFAULT_CALC_METHOD = "mwml"
 
 # Kategori dzikir
 DHIKIR_CATEGORIES = [

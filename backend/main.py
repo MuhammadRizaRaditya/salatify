@@ -17,11 +17,22 @@ app = FastAPI(
     version="1.0.0",
 )
 
-# CORS untuk mengizinkan Android (WebView) dan website memanggil API
+# CORS: baca daftar origin dari env SALATIFY_CORS_ORIGINS (dipisah koma)
+# Default development: http://localhost:8000, http://127.0.0.1:8000
+# Produksi: jangan pakai "*", harus di-set via environment
+_cors_env = os.getenv("SALATIFY_CORS_ORIGINS")
+if _cors_env:
+    allow_origins = [o.strip() for o in _cors_env.split(",") if o.strip()]
+else:
+    if os.getenv("SALATIFY_ENV", "production") == "development":
+        allow_origins = ["http://localhost:8000", "http://127.0.0.1:8000"]
+    else:
+        allow_origins = []
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Dalam produksi ganti dengan domain yang tepat
-    allow_credentials=True,
+    allow_origins=allow_origins,
+    allow_credentials=False,  # Token dipakai via header Authorization, bukan cookie
     allow_methods=["*"],
     allow_headers=["*"],
 )

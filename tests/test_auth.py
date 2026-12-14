@@ -43,7 +43,7 @@ class TestAuth(unittest.TestCase):
     def test_validators(self):
         self.assertTrue(is_valid_email("a@b.com"))
         self.assertFalse(is_valid_email("tidakvalid"))
-        ok, msg = is_valid_password("123456")
+        ok, msg = is_valid_password("12345678")
         self.assertTrue(ok)
         ok, msg = is_valid_password("123")
         self.assertFalse(ok)

@@ -9,6 +9,128 @@
 <link rel="stylesheet" href="../static/css/style.css">
 <link rel="manifest" href="../manifest.json">
 <meta name="theme-color" content="#123F32">
+<style>
+  .dz-wrap { max-width: 560px; margin: 0 auto; }
+  .dz-head h2 { font-size: 1.6rem; font-weight: 800; color: var(--primary); margin-bottom: 4px; }
+  .dz-head p { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 18px; }
+
+  /* Kartu utama */
+  .dz-hero {
+    position: relative; overflow: hidden;
+    background: linear-gradient(160deg, var(--surface) 0%, var(--cream-100) 100%);
+    border: 1px solid rgba(201,164,76,0.35);
+    border-radius: var(--radius-lg);
+    padding: 26px 22px 22px;
+    box-shadow: var(--shadow-lg, 0 10px 30px rgba(14,59,44,0.12));
+    text-align: center;
+  }
+  .dz-hero::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(circle at 50% 0%, rgba(201,164,76,0.14), transparent 60%);
+  }
+  .dz-chip {
+    display: inline-block; font-size: 0.72rem; font-weight: 700; letter-spacing: .6px;
+    text-transform: uppercase; color: var(--primary);
+    background: var(--accent-soft); border: 1px solid rgba(201,164,76,0.45);
+    padding: 4px 12px; border-radius: 999px; margin-bottom: 10px;
+  }
+  .dz-judul { font-size: 1.05rem; font-weight: 800; color: var(--secondary); margin-bottom: 14px; position: relative; }
+
+  .dz-arab {
+    font-family: 'Amiri', 'Scheherazade New', 'Traditional Arabic', serif;
+    direction: rtl; font-size: 1.9rem; line-height: 2.1; color: var(--primary);
+    padding: 6px 4px 4px; position: relative; min-height: 2.5em;
+  }
+  .dz-divider {
+    width: 70px; height: 2px; margin: 12px auto;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+  .dz-arti { font-size: 0.95rem; color: var(--text-muted); line-height: 1.65; margin-bottom: 18px; position: relative; }
+
+  /* Ring hitungan */
+  .dz-ring { position: relative; width: 230px; height: 230px; margin: 4px auto 6px; }
+  .dz-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .dz-ring .track { stroke: var(--cream-100); }
+  .dz-ring .bar { stroke: url(#grad); transition: stroke-dashoffset .35s ease; }
+  .dz-ring-center {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+  .dz-count { font-size: 3.8rem; font-weight: 800; color: var(--primary); line-height: 1; font-variant-numeric: tabular-nums; }
+  .dz-count.pop { animation: pop .18s ease; }
+  @keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.12); } 100% { transform: scale(1); } }
+  .dz-progres { font-size: 0.88rem; color: var(--text-muted); margin-top: 4px; }
+  .dz-done {
+    display: none; margin: 6px auto 0; font-size: 0.85rem; font-weight: 700;
+    color: var(--secondary); background: var(--emerald-100); padding: 4px 12px; border-radius: 999px;
+  }
+  .dz-done.show { display: inline-block; animation: fadein .4s ease; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  .dz-actions { display: flex; gap: 14px; justify-content: center; align-items: center; margin-top: 14px; }
+  .dz-btn-tambah {
+    width: 92px; height: 92px; border-radius: 50%; border: none; cursor: pointer;
+    background: linear-gradient(145deg, var(--emerald-700), var(--emerald-900));
+    color: #fff; font-size: 2.2rem; font-weight: 700;
+    box-shadow: 0 8px 22px rgba(14,59,44,0.35);
+    transition: transform .12s ease, box-shadow .12s ease;
+  }
+  .dz-btn-tambah:active { transform: scale(0.94); box-shadow: 0 4px 12px rgba(14,59,44,0.3); }
+  .dz-btn-reset {
+    height: 44px; padding: 0 18px; border-radius: 999px; cursor: pointer;
+    background: transparent; border: 1.5px solid var(--primary); color: var(--primary);
+    font-weight: 700; font-family: inherit;
+  }
+  .dz-btn-reset:hover { background: var(--emerald-100); }
+
+  /* Filter kategori */
+  .dz-filter-title { font-size: 1.05rem; font-weight: 800; color: var(--primary); margin: 28px 0 10px; }
+  .dz-filter { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+  .dz-filter button {
+    flex: 0 0 auto; border: 1px solid rgba(14,59,44,0.18); background: var(--surface);
+    color: var(--text); padding: 7px 14px; border-radius: 999px; cursor: pointer;
+    font-size: 0.85rem; font-weight: 600; font-family: inherit; white-space: nowrap;
+  }
+  .dz-filter button.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  /* Daftar dzikir */
+  .dz-list { display: grid; gap: 12px; margin-top: 14px; }
+  .dz-item {
+    background: var(--surface); border: 1px solid rgba(14,59,44,0.10); border-radius: var(--radius);
+    padding: 14px 16px; cursor: pointer; transition: border-color .15s, transform .15s, box-shadow .15s;
+    display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: start;
+  }
+  .dz-item:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 6px 18px rgba(14,59,44,0.08); }
+  .dz-item.aktif { border: 2px solid var(--accent); background: var(--accent-soft); }
+  .dz-item-judul { font-weight: 800; color: var(--primary); font-size: 0.98rem; }
+  .dz-item-kat { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: .4px; margin-top: 2px; }
+  .dz-badge {
+    font-size: 0.75rem; font-weight: 700; color: var(--primary); background: var(--accent-soft);
+    border: 1px solid rgba(201,164,76,0.45); padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+  }
+  .dz-item-arab {
+    grid-column: 1 / -1; font-family: 'Amiri', serif; direction: rtl; text-align: right;
+    font-size: 1.15rem; line-height: 1.9; color: var(--ink-soft);
+    overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  }
+  .dz-item-arti { grid-column: 1 / -1; font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; }
+
+  .dz-kosong { text-align: center; color: var(--text-muted); padding: 24px; }
+
+  body.dark .dz-hero { background: linear-gradient(160deg, #1b2a24 0%, #22362e 100%); border-color: rgba(201,164,76,0.25); }
+  body.dark .dz-item { background: #1b2a24; border-color: rgba(255,255,255,0.08); }
+  body.dark .dz-item.aktif { background: rgba(201,164,76,0.12); }
+  body.dark .dz-count, body.dark .dz-item-judul, body.dark .dz-arab { color: #E9E1C7; }
+  body.dark .dz-filter button { background: #1b2a24; color: #E9E1C7; border-color: rgba(255,255,255,0.12); }
+  body.dark .dz-filter button.on { background: var(--gold-500); color: #0E3B2C; border-color: var(--gold-500); }
+  body.dark .dz-ring .track { stroke: rgba(255,255,255,0.08); }
+
+  @media (max-width: 480px) {
+    .dz-arab { font-size: 1.5rem; }
+    .dz-ring { width: 200px; height: 200px; }
+    .dz-count { font-size: 3.2rem; }
+  }
+</style>
 </head>
 <body>
 <header>
@@ -16,33 +138,55 @@
     <a href="/web/dashboard.html" class="brand"><div class="mark">S</div> SALATIFY</a>
     <div class="nav-links"><a href="/web/dashboard.html">Beranda</a><a href="/web/dzikir.html" class="active">Dzikir</a></div>
     <div class="nav-actions">
-      <button class="btn btn-icon" id="btn-logout" title="Keluar">🚪</button>
+      <button class="btn btn-icon" id="btn-kembali" title="Kembali ke Dashboard" aria-label="Kembali ke Dashboard">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+      </button>
     </div>
   </nav>
 </header>
 
 <div class="page">
-  <div style="max-width:500px;margin:0 auto">
-    <h2 style="font-size:1.5rem;font-weight:800;color:var(--primary);margin-bottom:6px">Dzikir &amp; Tasbih</h2>
-    <p class="section-sub" style="margin-bottom:20px">Hitungan tasbih tersimpan otomatis ke riwayat Anda.</p>
-
-    <div class="card tasbih-card" style="margin-bottom:20px">
-      <div id="judul-dzikir" style="font-size:1rem;font-weight:800;color:var(--secondary);margin-bottom:6px">Tasbih Fatimah</div>
-      <div class="count-big" id="count">0</div>
-      <div class="progress-wrap">
-        <div class="progress-track"><div class="progress-fill" id="fill"></div></div>
-      </div>
-      <div id="progres" style="font-size:0.9rem;color:var(--text-muted)">0 / 100</div>
-      <div class="tasbih-actions">
-        <button class="btn btn-outline btn-sm" id="btn-reset">Reset</button>
-        <button class="btn btn-primary" id="btn-tambah" style="padding:14px 30px;font-size:1.1rem">+</button>
-      </div>
+  <div class="dz-wrap">
+    <div class="dz-head">
+      <h2>Dzikir &amp; Tasbih</h2>
+      <p>Hitungan tasbih tersimpan otomatis ke riwayat Anda saat target tercapai.</p>
     </div>
 
-    <h3 style="font-size:1.1rem;font-weight:800;color:var(--primary);margin-bottom:10px">Pilih Dzikir</h3>
-    <div id="list-dzikir">
-      <!-- diisi JS -->
-    </div>
+    <section class="dz-hero" id="hero">
+      <div class="dz-chip" id="kat-aktif">Tasbih</div>
+      <div class="dz-judul" id="judul-dzikir">Memuat…</div>
+      <div class="dz-arab" id="arab-dzikir"></div>
+      <div class="dz-divider"></div>
+      <div class="dz-arti" id="arti-dzikir"></div>
+
+      <div class="dz-ring" aria-label="Progres hitungan">
+        <svg viewBox="0 0 200 200">
+          <defs>
+            <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#C9A44C"/>
+              <stop offset="100%" stop-color="#1B5E46"/>
+            </linearGradient>
+          </defs>
+          <circle class="track" cx="100" cy="100" r="88" fill="none" stroke-width="12"/>
+          <circle class="bar" id="ring" cx="100" cy="100" r="88" fill="none" stroke-width="12"
+                  stroke-linecap="round" stroke-dasharray="552.92" stroke-dashoffset="552.92"/>
+        </svg>
+        <div class="dz-ring-center">
+          <div class="dz-count" id="count">0</div>
+          <div class="dz-progres" id="progres">0 / 100</div>
+        </div>
+      </div>
+      <div class="dz-done" id="selesai">✓ Target tercapai, barakallahu fiik</div>
+
+      <div class="dz-actions">
+        <button class="dz-btn-reset" id="btn-reset">Reset</button>
+        <button class="dz-btn-tambah" id="btn-tambah" aria-label="Tambah hitungan">+</button>
+      </div>
+    </section>
+
+    <div class="dz-filter-title">Pilih Dzikir</div>
+    <div class="dz-filter" id="filter-kat"></div>
+    <div class="dz-list" id="list-dzikir"></div>
   </div>
 </div>
 
@@ -56,88 +200,142 @@
 <div id="salatify-toast" class="toast"></div>
 <script type="module">
   import { dzikir } from '/static/js/api.js?v=4';
-  import { toast, setupNavbar, setupAuthLinks, escapeHtml } from '/static/js/app.js';
-  setupNavbar(); setupAuthLinks();
+  import { toast, setupNavbar, setupAuthLinks, setupKembaliDashboard, escapeHtml } from '/static/js/app.js';
+  setupNavbar(); setupAuthLinks(); setupKembaliDashboard();
 
+  const KELILING = 2 * Math.PI * 88; // keliling lingkaran ring (r = 88)
   const elJudul = document.getElementById('judul-dzikir');
+  const elArab = document.getElementById('arab-dzikir');
+  const elArti = document.getElementById('arti-dzikir');
+  const elKat = document.getElementById('kat-aktif');
   const elCount = document.getElementById('count');
-  const elFill = document.getElementById('fill');
+  const elRing = document.getElementById('ring');
   const elProgres = document.getElementById('progres');
+  const elSelesai = document.getElementById('selesai');
   const btnTambah = document.getElementById('btn-tambah');
   const btnReset = document.getElementById('btn-reset');
-  const list = document.getElementById('list-dzikir');
+  const elList = document.getElementById('list-dzikir');
+  const elFilter = document.getElementById('filter-kat');
 
+  const labelKat = { setelah_sholat:'Setelah Sholat', pagi:'Dzikir Pagi', petang:'Dzikir Petang', tasbih:'Tasbih', istighfar:'Istighfar', sholawat:'Sholawat' };
+  const labelDari = k => labelKat[k] || k.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+
+  let semua = [];
+  let aktifId = null;
+  let filterKat = 'semua';
   let hitungan = 0;
   let target = 100;
   let currentDzikirId = null;
-  let selectedKategori = null;
+
+  function render(){
+    elCount.textContent = hitungan;
+    const pct = Math.min(1, hitungan / target);
+    elRing.style.strokeDashoffset = (KELILING * (1 - pct)) + 'px';
+    elProgres.textContent = hitungan + ' / ' + target;
+    elSelesai.classList.toggle('show', hitungan >= target && hitungan > 0);
+  }
+
+  function animasiAngka(){
+    elCount.classList.remove('pop');
+    void elCount.offsetWidth; // paksa reflow agar animasi bisa diulang
+    elCount.classList.add('pop');
+  }
+
+  // Simpan jumlah ke riwayat. Tamu tidak punya riwayat, jadi error dari server diabaikan.
+  async function simpan(jumlah){
+    if(currentDzikirId === null || jumlah <= 0) return;
+    try{ await dzikir.save({ dzikir_id: currentDzikirId, jumlah }); }catch{}
+  }
+
+  async function pilih(d){
+    if(!d) return;
+    // Jika pengguna pindah dzikir di tengah hitungan, simpan dulu hitungan sebelumnya.
+    if(hitungan > 0 && currentDzikirId !== null) await simpan(hitungan);
+    aktifId = d.id;
+    currentDzikirId = d.id;
+    target = d.jumlah_dianjurkan || 100;
+    elJudul.textContent = d.judul;
+    elArab.textContent = d.arab || '';
+    elArti.textContent = d.terjemahan || '';
+    elKat.textContent = labelDari(d.kategori);
+    hitungan = 0;
+    render();
+    tandaiAktif();
+  }
+
+  function tandaiAktif(){
+    elList.querySelectorAll('.dz-item').forEach(el => {
+      el.classList.toggle('aktif', Number(el.dataset.id) === aktifId);
+    });
+  }
+
+  function gambarDaftar(){
+    const tampil = filterKat === 'semua' ? semua : semua.filter(d => d.kategori === filterKat);
+    if(!tampil.length){
+      elList.innerHTML = '<div class="dz-kosong">Belum ada dzikir di kategori ini.</div>';
+      return;
+    }
+    elList.innerHTML = tampil.map(d => `
+      <div class="dz-item" data-id="${d.id}">
+        <div>
+          <div class="dz-item-judul">${escapeHtml(d.judul)}</div>
+          <div class="dz-item-kat">${escapeHtml(labelDari(d.kategori))}</div>
+        </div>
+        <span class="dz-badge">${d.jumlah_dianjurkan || 100}×</span>
+        <div class="dz-item-arab">${escapeHtml(d.arab || '')}</div>
+        ${d.terjemahan ? `<div class="dz-item-arti">${escapeHtml(d.terjemahan)}</div>` : ''}
+      </div>`).join('');
+
+    const byId = {};
+    tampil.forEach(d => { byId[d.id] = d; });
+    elList.querySelectorAll('.dz-item').forEach(el => {
+      el.addEventListener('click', () => pilih(byId[Number(el.dataset.id)]));
+    });
+    tandaiAktif();
+  }
+
+  function gambarFilter(){
+    const kats = ['semua', ...new Set(semua.map(d => d.kategori))];
+    elFilter.innerHTML = kats.map(k =>
+      `<button data-kat="${escapeHtml(k)}" class="${k === filterKat ? 'on' : ''}">${k === 'semua' ? 'Semua' : escapeHtml(labelDari(k))}</button>`
+    ).join('');
+    elFilter.querySelectorAll('button').forEach(b => {
+      b.addEventListener('click', () => {
+        filterKat = b.dataset.kat;
+        gambarFilter();
+        gambarDaftar();
+      });
+    });
+  }
 
   async function load(){
     try{
-      const daftar = await dzikir.list();
-      const byKat = {};
-      daftar.forEach(d=>{ (byKat[d.kategori] = byKat[d.kategori] || []).push(d); });
-      const kats = ['setelah_sholat','pagi','petang','tasbih','istighfar','sholawat'];
-      const labelKat = { setelah_sholat:'Setelah Sholat', pagi:'Dzikir Pagi', petang:'Dzikir Petang', tasbih:'Tasbih', istighfar:'Istighfar', sholawat:'Sholawat' };
-      let html = '';
-      kats.forEach(k=>{
-        const items = byKat[k] || [];
-        if(!items.length) return;
-        html += `<div style="margin-bottom:14px"><div style="font-size:0.8rem;font-weight:900;color:var(--primary);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">${labelKat[k]||k}</div>`;
-        items.forEach(d=>{
-          html += `<div class="doa-item" style="cursor:pointer" onclick="pilih(${d.id}, '${escapeHtml(d.judul)}', ${d.jumlah_dianjurkan||100})">
-            <div class="doa-info"><div class="title">${escapeHtml(d.judul)}</div><div class="sub">${escapeHtml(d.terjemahan||'')}</div></div>
-            <div style="font-size:0.8rem;color:var(--accent);font-weight:800">Pilih</div>
-          </div>`;
-        });
-        html += `</div>`;
-      });
-      list.innerHTML = html;
-      // default pilih pertama
-      if(daftar.length){
-        pilih(daftar[0].id, daftar[0].judul, daftar[0].jumlah_dianjurkan||100);
-      }
-    }catch(err){ toast('Gagal memuat dzikir: '+err.message,'error'); }
+      semua = await dzikir.list();
+      gambarFilter();
+      gambarDaftar();
+      if(semua.length){ await pilih(semua[0]); }
+    }catch(err){ toast('Gagal memuat dzikir: ' + err.message, 'error'); }
   }
 
-  window.pilih = (id, judul, tj)=>{
-    currentDzikirId = id;
-    target = tj;
-    elJudul.textContent = judul;
-    hitungan = 0;
-    elCount.textContent = '0';
-    elFill.style.width = '0%';
-    elProgres.textContent = '0 / ' + target;
-  };
-
-  btnTambah.onclick = ()=>{
+  btnTambah.addEventListener('click', async () => {
     hitungan += 1;
-    elCount.textContent = hitungan;
-    const pct = Math.min(100, Math.round((hitungan/target)*100));
-    elFill.style.width = pct + '%';
-    elProgres.textContent = hitungan + ' / ' + target;
+    animasiAngka();
     if(hitungan >= target){
+      // Riwayat hanya ditulis saat target tercapai, bukan setiap ketukan.
+      await simpan(target);
       toast('Target tercapai! Barakallahu fiik.');
-      simpan();
-      hitungan = 0; elCount.textContent='0'; elFill.style.width='0%'; elProgres.textContent='0 / '+target;
-    } else {
-      simpan();
+      hitungan = 0;
+      render();
+      elSelesai.classList.add('show');
+      return;
     }
-  };
+    render();
+  });
 
-  btnReset.onclick = ()=>{
+  btnReset.addEventListener('click', () => {
     hitungan = 0;
-    elCount.textContent = '0';
-    elFill.style.width = '0%';
-    elProgres.textContent = '0 / ' + target;
-  };
-
-  async function simpan(){
-    if(currentDzikirId === null) return;
-    try{
-      await dzikir.save({ dzikir_id: currentDzikirId, jumlah: hitungan });
-    }catch{}
-  }
+    render();
+  });
 
   load();
 </script>

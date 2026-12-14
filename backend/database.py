@@ -8,7 +8,14 @@ from sqlalchemy.orm import sessionmaker, declarative_base
 
 
 def get_database_url() -> str:
-    """Kembalikan URL database yang aktif, dievaluasi saat dipanggil."""
+    """Kembalikan URL database yang aktif, dievaluasi saat dipanggil.
+
+    Aturan:
+    - Produksi (SALATIFY_ENV=production): DATABASE_URL wajib di-set di environment.
+      Jika tidak ada, akan dilempar RuntimeError.
+    - Development (SALATIFY_ENV=development atau tidak set): otomatis memakai SQLite
+      lokal tanpa kredensial tertersimpan di kode.
+    """
     url = os.getenv("DATABASE_URL")
     if url:
         if url.startswith("postgres://"):
@@ -16,10 +23,15 @@ def get_database_url() -> str:
         elif url.startswith("postgresql://"):
             url = "postgresql+psycopg2://" + url[len("postgresql://"):]
         return url
-    if os.getenv("SALATIFY_ENV") == "development":
+    # Fallback development: SQLite lokal, tidak ada kredensial di kode
+    if os.getenv("SALATIFY_ENV", "production") == "development":
         db_path = Path(__file__).resolve().parent / "salatify_dev.db"
         return "sqlite:///" + db_path.as_posix()
-    return "postgresql+psycopg2://postgres:postgres@localhost:5432/salatify"
+    # Produksi tanpa DATABASE_URL: error jangan menyembunyikan kredensial
+    raise RuntimeError(
+        "SALATIFY_ENV=production but DATABASE_URL not set. "
+        "Set DATABASE_URL environment variable to connect to PostgreSQL."
+    )
 
 
 DATABASE_URL = get_database_url()

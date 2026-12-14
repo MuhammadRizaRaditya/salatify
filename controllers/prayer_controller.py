@@ -34,23 +34,14 @@ class PrayerController:
         self.session.commit()
         return pref
 
-    def ambil_jadwal(self, latitude, longitude, metode="kemenag", tanggal=None):
+    def ambil_jadwal(self, latitude, longitude, metode, tanggal=None):
         data = self.service.get_timings(latitude, longitude, metode, tanggal)
         if data and tanggal:
             self._simpan_jadwal(tanggal, latitude, longitude, metode, data)
         return data
 
     def _simpan_jadwal(self, tanggal, latitude, longitude, metode, data):
-        row = (
-            self.session.query(JadwalSholat)
-            .filter_by(
-                tanggal=tanggal,
-                metode=metode,
-                latitude=str(latitude),
-                longitude=str(longitude),
-            )
-            .first()
-        )
+        row = self.session.query(JadwalSholat).filter_by(tanggal=tanggal).first()
         lokasi = f"{latitude},{longitude}"
         if not row:
             row = JadwalSholat(
