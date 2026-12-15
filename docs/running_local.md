@@ -24,13 +24,13 @@ export DATABASE_URL="sqlite:///./salatify_web.db"
 cd backend
 export SALATIFY_SECRET_KEY="ganti- dengan-kunci-rahasia-panjang"
 export DATABASE_URL="sqlite:///./salatify_web.db"  # atau PostgreSQL URL
-uvicorn main:app --host 127.0.0.1 --port 8000
+uvicorn main:app --host 127.0.0.1 --port 8001
 ```
 
 ### Mengakses API
-- **Swagger Docs**: `http://127.0.0.1:8000/docs`
-- **Health Check**: `http://127.0.0.1:8000/health`
-- **Base URL**: `http://127.0.0.1:8000`
+- **Swagger Docs**: `http://127.0.0.1:8001/docs`
+- **Health Check**: `http://127.0.0.1:8001/health`
+- **Base URL**: `http://127.0.0.1:8001`
 
 ### Akun Default (Setelah Seed)
 - Username: `hasan`, Email: `hasan@mail.com`, Password: `password123`
@@ -61,7 +61,7 @@ open web/index.html
 
 # Cara 2: Melalui backend FastAPI
 # Backend sudah mount folder web di /
-# Akses: http://127.0.0.1:8000/web/index.html
+# Akses: http://127.0.0.1:8001/web/index.html
 ```
 
 ### Fitur Website
@@ -97,7 +97,7 @@ Adapter ini TAMBAHAN dan OPSIONAL. Aplikasi Android asli (KivyMD + SQLite) tetap
 ```python
 from services.api_client import SalatifyApiClient
 
-client = SalatifyApiClient(base_url="http://10.0.2.2:8000")  # IP komputer di jaringan lokal
+client = SalatifyApiClient(base_url="http://10.0.2.2:8001")  # IP komputer di jaringan lokal
 
 # Contoh: Login
 data = client.login("hasan", "password123")
@@ -115,7 +115,7 @@ jadwal = client.jadwal_hari_ini("-6.2", "106.8", "mwml")
 
 **Catatan Penting:**
 - Gunakan IP komputer host di jaringan lokal (biasanya `10.0.2.2` di Android emulator, atau IP WiFi di perangkat fisik)
-- Pastikan firewall/security menyiurkan port 8000
+- Pastikan firewall/security mengizinkan port 8001
 - Jika tidak ada koneksi internet ke backend, aplikasi Android masih dapat bekerja secara lokal dengan SQLite
 - Data yang disinkronkan: akun, favorit doa/surah, riwayat dzikir
 
