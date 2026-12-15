@@ -180,6 +180,12 @@ Lihat dokumentasi lengkap di `docs/running_local.md`:
 - Website: Buka `http://127.0.0.1:8000/web/index.html` atau file HTML langsung
 - API Docs: `http://127.0.0.1:8000/docs`
 
+### Data Wilayah (Arah Kiblat)
+
+Halaman Arah Kiblat (`web/pages/qibla.html`) menggunakan data wilayah Indonesia statis di `web/static/data/wilayah/` (dimuat lazy per provinsi) untuk dropdown Provinsi → Kabupaten/Kota → Kecamatan, dengan koordinat tiap tingkat sebagai titik pengukuran. Semua perhitungan (bearing great-circle, jarak haversine, posisi Matahari aproksimasi astronomi, dan pemindaian rashdul tiap menit) dilakukan di peramban, tanpa ketergantungan API pihak ketiga.
+
+Sumber data: [open-admin-data/indonesia-administrative-divisions](https://github.com/open-admin-data/indonesia-administrative-divisions) (berkas `all-province.json`, `all-regency.json`, `all-district.json`), lisensi **CC-BY-4.0**. Koordinat provinsi/kabupaten-kota dari dataset tersebut; koordinat tingkat kecamatan tersedia untuk sebagian wilayah, bila tidak tersedia fallback ke koordinat kabupaten/kota dengan catatan kecil di halaman. Atribusi: Open Admin Data (openadmindata.org), CC-BY-4.0.
+
 ### Integrasi dengan Aplikasi Android
 
 Adapter API tersedia di `services/api_client.py`. Aplikasi Android tetap berjalan lokal dengan SQLite, adapter opsional untuk sinkronisasi ke backend.

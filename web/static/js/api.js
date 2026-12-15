@@ -1,7 +1,5 @@
-/* SALATIFY — API Client (JWT) */
-const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-  ? 'http://127.0.0.1:8000'
-  : window.location.origin;
+﻿/* SALATIFY — API Client (JWT) */
+const API_BASE = window.location.origin;
 
 const TOKEN_KEY = 'salatify_token';
 const USER_KEY = 'salatify_user';

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,81 +9,106 @@
 <link rel="stylesheet" href="../static/css/style.css">
 <link rel="manifest" href="../manifest.json">
 <meta name="theme-color" content="#123F32">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
 <style>
-.lokasi-chip{
-  display:inline-flex; align-items:center; gap:8px;
-  padding:8px 14px; border-radius:20px;
-  background:var(--surface-soft); border:1px solid var(--border);
-  color:var(--text); font-size:0.9rem; font-weight:700; margin-bottom:14px;
+.qibla-grid{ display: grid; grid-template-columns: 340px 1fr; gap: 20px; align-items: start; }
+@media (max-width: 860px){ .qibla-grid{ grid-template-columns: 1fr; } }
+.page-banner{ width:100%; height:160px; object-fit:cover; border-radius:var(--radius); margin-bottom:16px; }
+
+/* Tabs */
+.tabs{ display:flex; gap:6px; margin-bottom:12px; border-bottom:var(--border-soft); }
+.tabs button[role="tab"]{
+  padding:8px 14px; border:none; background:transparent; color:var(--text-muted);
+  font:inherit; font-weight:600; cursor:pointer; border-bottom:3px solid transparent; margin-bottom:-1px;
 }
-#kompas-wrap{
-  position:relative; width:250px; height:250px; margin:0 auto;
-  border-radius:50%; background:#ffffff;
-  border:4px solid var(--primary); box-shadow:var(--shadow-lg); overflow:hidden;
+.tabs button[role="tab"][aria-selected="true"]{ color:var(--primary); border-bottom-color:var(--primary); background:var(--surface-soft); }
+.tabs button[role="tab"]:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+.tabpanel{ display:none; }
+.tabpanel:not([hidden]){ display:block; }
+
+/* Formulir wilayah */
+.row{ margin-bottom:14px; }
+.row label{ display:block; font-size:0.86rem; font-weight:700; margin-bottom:6px; color:var(--text); }
+select, input[type="number"], input[type="text"], input[type="datetime-local"]{
+  width:100%; padding:10px 12px; border-radius:var(--radius-sm); border:var(--border);
+  background:var(--surface); color:var(--text); font:inherit; font-size:0.92rem;
 }
-#dial{
-  position:absolute; inset:0; border-radius:50%; transform-origin:center;
-  transition:transform 0.35s ease;
+select:focus, input:focus{ outline:none; border-color:var(--primary); box-shadow:0 0 0 3px var(--accent-soft); }
+input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button{ opacity:0.6; }
+.hint{ font-size:0.8rem; color:var(--text-muted); margin-top:5px; line-height:1.5; }
+.catatan{ font-size:0.8rem; color:var(--text-muted); margin-top:8px; }
+
+.btn-full{ width:100%; }
+
+/* Lokasi chip */
+.lokasi-chip{ display:inline-flex; align-items:center; gap:8px; padding:10px 14px; border-radius:var(--radius-sm);
+  background:var(--surface-soft); border:1px solid var(--border); color:var(--text);
+  font-size:0.92rem; font-weight:700; margin-bottom:14px; }
+
+/* Peta */
+#map{ width:100%; height:210px; border-radius:var(--radius-sm); border:var(--border); background:var(--surface-soft); margin-bottom:8px; }
+.map-bar{ display:flex; gap:8px; align-items:center; margin-bottom:12px; flex-wrap:wrap; }
+.map-bar .btn{ min-height:auto; padding:7px 12px; font-size:0.86rem; }
+
+/* Kompas SVG */
+.kompas-wrap{ position:relative; width:260px; height:260px; margin:0 auto 12px; border-radius:50%; background:var(--surface); border:var(--border); box-shadow:var(--shadow); overflow:hidden; }
+body.dark .kompas-wrap{ background:var(--surface); }
+.kompas-svg{ width:100%; height:100%; display:block; overflow:visible; }
+.kompas-rim{ fill:none; stroke:var(--border); stroke-width:2; }
+.kompas-tick{ stroke:var(--text-muted); stroke-width:1; opacity:0.55; }
+.kompas-tick.major{ stroke-width:1.6; opacity:0.9; }
+.kompas-label{ fill:var(--text); font-weight:800; font-size:1rem; text-anchor:middle; dominant-baseline:central; }
+.kompas-dot{ stroke:var(--border); stroke-width:1.5; }
+.dot-kiblat{ fill:#C9A44C; }
+.dot-matahari{ fill:#2E7D5E; opacity:1; }
+.dot-matahari.dibawah{ opacity:0.35; }
+.dot-center{ fill:#ffffff; stroke:var(--primary); stroke-width:3; }
+.kompas-info{ text-align:center; margin-bottom:10px; }
+.derajat-besar{ font-size:2.5rem; font-weight:900; color:var(--primary); font-variant-numeric:tabular-nums; line-height:1; }
+.dms{ font-size:1rem; color:var(--text-muted); font-variant-numeric:tabular-nums; }
+.arah-large{ font-size:1.25rem; font-weight:800; color:var(--secondary); margin-top:4px; }
+.legend{ display:flex; gap:14px; justify-content:center; margin-top:8px; font-size:0.8rem; color:var(--text-muted); }
+.legend-item{ display:flex; align-items:center; gap:6px; }
+.legend-dot{ width:12px; height:12px; border-radius:50%; display:inline-block; }
+
+/* Kartu rashdul & detail */
+.rashdul-box{ background:var(--surface-soft); border:1px solid var(--border); border-radius:var(--radius-sm); padding:14px; margin-bottom:12px; }
+.rashdul-box h4{ margin:0 0 8px 0; font-size:1rem; color:var(--primary); }
+.rashdul-waktu{ font-size:1.75rem; font-weight:900; color:var(--primary); font-variant-numeric:tabular-nums; }
+.rashdul-waktu .zona{ font-size:0.9rem; font-weight:700; color:var(--secondary); margin-left:6px; }
+.rashdul-cara{ font-size:0.86rem; color:var(--text-muted); margin-top:8px; line-height:1.55; }
+.rashdul-none{ color:var(--text-muted); font-size:0.9rem; text-align:center; padding:16px; }
+
+.detail-grid{ display:grid; grid-template-columns: 1fr 1fr; gap:8px 16px; font-size:0.88rem; }
+.detail-grid .dt{ color:var(--text-muted); }
+.detail-grid .dd{ color:var(--text); font-weight:700; }
+body.dark .detail-grid .dd{ color:var(--text); }
+
+/* Sensor */
+.sensor-bar{ display:flex; align-items:center; gap:10px; margin-top:10px; font-size:0.86rem; color:var(--text-muted); }
+.sensor-on .sensor-dot{ width:8px; height:8px; background:var(--primary); border-radius:50%; display:inline-block; }
+
+/* Verifikasi section */
+.verifikasi{ margin-top:30px; border-top:var(--border); padding-top:24px; }
+.verifikasi h2{ font-size:1.25rem; font-weight:800; color:var(--primary); margin-bottom:6px; }
+.verifikasi p{ color:var(--text-muted); font-size:0.9rem; margin-bottom:16px; }
+.verifikasi-steps{ display:flex; gap:12px; flex-wrap:wrap; }
+.verifikasi-steps .step{ flex:1 1 200px; background:var(--surface); border:var(--border); border-radius:var(--radius-sm); padding:14px 16px; box-shadow:var(--shadow); }
+.verifikasi-steps .step .nomor{ display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:50%; background:var(--primary); color:#ffffff; font-weight:800; font-size:0.9rem; margin-bottom:8px; }
+.verifikasi-steps .step h4{ margin:0 0 6px 0; font-size:1rem; color:var(--primary); }
+.verifikasi-steps .step p{ margin:0; font-size:0.86rem; color:var(--text); line-height:1.55; }
+body.dark .verifikasi-steps .step{ box-shadow:var(--shadow-lg); }
+
+@media (max-width: 860px){
+  #map{ height:180px; }
+  .kompas-wrap{ width:220px; height:220px; }
+  .derajat-besar{ font-size:2rem; }
+  .detail-grid{ grid-template-columns: 1fr; }
 }
-#ring{
-  position:absolute; inset:6px; border-radius:50%;
-  border:2px solid var(--primary);
+@media (max-width: 360px){
+  .kompas-wrap{ width:200px; height:200px; }
+  .derajat-besar{ font-size:1.75rem; }
 }
-.tick{
-  position:absolute; top:50%; left:50%; width:1px; height:100%;
-  transform-origin:center; transform:rotate(0deg) translateY(-118px);
-}
-.label{
-  position:absolute; top:50%; left:50%; width:26px; height:26px;
-  margin:-13px 0 0 -13px; text-align:center; font-weight:900; font-size:1.15rem;
-  transform-origin:center; transform:rotate(0deg) translateY(-108px);
-}
-.label.n{ color:var(--danger); }
-.label.e, .label.s, .label.w{ color:var(--text); }
-#jarum{
-  position:absolute; top:50%; left:50%;
-  transform:translate(-50%,-100%) rotate(0deg);
-  transform-origin:center bottom; z-index:10; transition:transform 0.35s ease;
-}
-.needle{
-  position:absolute; top:-106px; left:50%; transform:translateX(-50%);
-  width:4px; height:106px; background:var(--danger);
-}
-.tail{
-  position:absolute; top:0; left:50%; transform:translateX(-50%);
-  width:4px; height:36px; background:#ffffff;
-}
-.kaabah{
-  position:absolute; top:-106px; left:50%; transform:translateX(-50%);
-  width:18px; height:18px; background:#000000; z-index:12;
-}
-.kaabah .ribbon{
-  position:absolute; inset:0; background:#D8B66A; height:38%;
-}
-#center-dot{
-  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
-  width:18px; height:18px; background:#ffffff; border:3px solid var(--primary);
-  border-radius:50%; z-index:11;
-}
-.status-box{
-  margin-top:16px; padding:14px; border-radius:12px;
-  background:var(--surface); border:1px solid rgba(18,63,50,0.06);
-}
-.kiblat-besar{
-  font-size:2.6rem; font-weight:900; color:var(--primary);
-  font-variant-numeric:tabular-nums;
-}
-.kiblat-arah{
-  font-size:1.2rem; font-weight:800; color:var(--secondary); margin-top:4px;
-}
-.sensor-note{
-  font-size:0.82rem; color:var(--text-muted); margin-top:6px;
-}
-body.dark .status-box{ background:#1b2a24; }
-body.dark #kompas-wrap{ background:#13221C; }
-body.dark #ring{ border-color:rgba(255,255,255,0.12); }
-body.dark .tick{ background:rgba(255,255,255,0.25); }
-body.dark .label.e, body.dark .label.s, body.dark .label.w{ color:#E9F2EE; }
 </style>
 </head>
 <body>
@@ -101,150 +126,726 @@ body.dark .label.e, body.dark .label.s, body.dark .label.w{ color:#E9F2EE; }
 
 <div class="page">
   <img src="/static/images/banner-kiblat.jpeg" alt="Arah Kiblat" class="page-banner">
-  <div style="max-width:420px;margin:0 auto;text-align:center">
+  <div style="max-width:1024px;margin:0 auto">
     <h2 style="font-size:1.5rem;font-weight:800;color:var(--primary);margin-bottom:6px">Arah Kiblat</h2>
-    <p class="section-sub" style="margin-bottom:20px">Arah menuju Ka'bah, Makkah dari lokasi Anda.</p>
+    <p class="section-sub" style="margin-bottom:18px">Arah menuju Ka'bah, Makkah dari lokasi Anda. Semua perhitungan dilakukan di peramban Anda.</p>
 
-    <div class="lokasi-chip" id="lokasi-chip"><span>📍</span> <span id="lokasi-teks">Memuat lokasi…</span></div>
-
-    <div id="kompas-wrap">
-      <div id="dial">
-        <div id="ring"></div>
-        <div id="center-dot"></div>
-        <div id="jarum">
-          <div class="needle"></div>
-          <div class="tail"></div>
-          <div class="kaabah"><div class="ribbon"></div></div>
+    <div class="qibla-grid">
+      <!-- KOLOM KIRI -->
+      <article class="card" style="padding:18px 18px 6px">
+        <h3 style="font-family:var(--font-heading);font-size:1.1rem;font-weight:700;color:var(--primary);margin:0 0 14px">Titik pengukuran</h3>
+        <div class="tabs" role="tablist" aria-label="Sumber koordinat">
+          <button role="tab" aria-selected="true" id="tab-wilayah-btn" aria-controls="tab-wilayah">Wilayah / GPS</button>
+          <button role="tab" aria-selected="false" id="tab-manual-btn" aria-controls="tab-manual">Koordinat manual</button>
         </div>
+
+        <div class="tabpanel" id="tab-wilayah">
+          <div class="row">
+            <button id="btn-gps" class="btn btn-primary btn-full" style="margin-bottom:8px">&#x1F4F2; Gunakan lokasi saya</button>
+            <div id="gps-status" style="font-size:0.8rem;color:var(--text-muted);margin-bottom:8px"></div>
+          </div>
+          <div class="row"><label>Provinsi</label><select id="provinsi"><option>Memuat provinsi…</option></select>
+            <button id="btn-retry-provinsi" class="btn btn-sm btn-outline" style="margin-left:8px;padding:6px 10px;font-size:0.8rem;display:none">Coba lagi</button>
+            <span id="provinsi-error" style="font-size:0.8rem;color:var(--danger);margin-left:8px;display:none"></span>
+          </div>
+          <div class="row"><label>Kabupaten / Kota</label><select id="kabkota" disabled><option>Pilih provinsi dulu</option></select></div>
+          <div class="row"><label>Kecamatan (opsional)</label><select id="kecamatan" disabled><option>Pilih kabupaten dulu</option></select></div>
+          <div class="row"><label>Cari kecamatan</label><input type="text" id="cari-kecamatan" placeholder="Ketik nama kecamatan…" disabled></div>
+          <p class="catatan" id="koord-catatan">Koordinat belum dipilih.</p>
+        </div>
+
+        <div class="tabpanel hidden" id="tab-manual">
+          <div class="row"><label>Lintang (&minus;90&#8211;90)</label><input type="number" id="lat" min="-90" max="90" step="any" placeholder="Contoh -6.9415"></div>
+          <div class="row"><label>Bujur (&minus;180&#8211;180)</label><input type="number" id="lon" min="-180" max="180" step="any" placeholder="Contoh 109.6650"></div>
+          <p class="catatan">Gunakan tanda minus untuk lintang selatan (LS) dan bujur barat (BB).</p>
+        </div>
+
+        <div class="row" style="border-top:var(--border-soft);padding-top:12px">
+          <label>Saat pengamatan</label>
+          <input type="datetime-local" id="waktu-pengamatan">
+          <p class="hint">Diubah kapan pun memperbarui kompas, rashdul dan detail perhitungan.</p>
+        </div>
+      </article>
+
+      <!-- KOLOM KANAN -->
+      <div class="right">
+        <div class="lokasi-chip" id="lokasi-chip"><span>&#x1F4CD;</span> <span id="lokasi-teks">Menentukan lokasi…</span></div>
+
+        <div id="map-error" style="display:none;margin-bottom:8px;padding:10px;background:#fdecea;border:1px solid #b3402e;color:#7a1f18;border-radius:8px;font-size:0.9rem"></div>
+        <div id="map"></div>
+        <div class="map-bar">
+          <button id="btn-tipe-peta" class="btn btn-outline btn-sm">Peta Jalan</button>
+          <button id="btn-fokus" class="btn btn-outline btn-sm">Fokus ke lokasi saya</button>
+          <span style="margin-left:auto;font-size:0.8rem;color:var(--text-muted)">OpenStreetMap &middot; Esri World Imagery</span>
+        </div>
+        <article class="card" style="padding:16px">
+          <h3 style="font-family:var(--font-heading);font-size:1.05rem;font-weight:700;color:var(--primary);margin:0 0 10px">Kompas kiblat</h3>
+          <div class="kompas-wrap">
+            <svg class="kompas-svg" viewBox="0 0 260 260" aria-label="Kompas arah kiblat" role="img">
+              <circle class="kompas-rim" cx="130" cy="130" r="112"/>
+              <g id="ticks"></g>
+              <g id="labels"></g>
+              <g id="dots"></g>
+              <circle class="kompas-dot dot-center" cx="130" cy="130" r="7"/>
+            </svg>
+            <div class="kompas-info">
+              <div class="derajat-besar" id="derajat-besar">0°</div>
+              <div class="dms" id="dms">0° 00′ 00″</div>
+              <div class="arah-large" id="arah-large">--</div>
+              <div class="legend">
+                <span class="legend-item"><span class="legend-dot dot-kiblat" style="border:1.5px solid var(--border)"></span> Arah kiblat</span>
+                <span class="legend-item"><span class="legend-dot dot-matahari" style="border:1.5px solid var(--border)"></span> Matahari</span>
+              </div>
+            </div>
+          </div>
+          <div class="sensor-bar">
+            <span class="sensor-dot" id="sensor-dot" style="opacity:0.45"></span>
+            <span id="sensor-teks">North reference: Utara</span>
+            <button id="btn-sensor" class="btn btn-outline btn-sm" style="margin-left:auto">Aktifkan sensor kompas</button>
+          </div>
+          <div id="status-live" aria-live="polite" style="font-size:0.82rem;color:var(--text-muted);margin-top:8px"></div>
+        </article>
+
+        <article class="card rashdul-box">
+          <h4>Rashdul kiblat hari ini</h4>
+          <div class="rashdul-waktu" id="rashdul-waktu">--:-- <span class="zona" id="rashdul-zona">WIB</span></div>
+          <div id="rashdul-detail" style="font-size:0.88rem;color:var(--text-muted);margin-top:4px">Tinggi Matahari —°</div>
+          <p class="rashdul-cara">Cara pakai: pada waktu rashdul di atas, bayangan benda tegak (stik/tombak) jatuh tepat searah kiblat, karena Matahari berada berseberangan dengan arah kiblat.</p>
+          <div id="rashdul-none" class="rashdul-none" style="display:none">Rashdul tidak terjadi pada tanggal ini (Matahari tidak mencapai azimut itu di atas ufuk). Coba pilih tanggal lain.</div>
+        </article>
+
+        <article class="card">
+          <h3 style="font-family:var(--font-heading);font-size:1.05rem;font-weight:700;color:var(--primary);margin:0 0 10px">Detail perhitungan</h3>
+          <div class="detail-grid" id="detail-grid">
+            <div><span class="dt">Lintang / Bujur</span><div class="dd" id="det-koord">--</div></div>
+            <div><span class="dt">Wilayah</span><div class="dd" id="det-wilayah">--</div></div>
+            <div><span class="dt">Azimut kiblat</span><div class="dd" id="det-azimut">--</div></div>
+            <div><span class="dt">Arah mata angin</span><div class="dd" id="det-arah">--</div></div>
+            <div><span class="dt">Tanggal pengamatan</span><div class="dd" id="det-tanggal">--</div></div>
+            <div><span class="dt">Jarak ke Ka'bah</span><div class="dd" id="det-jarak">-- km</div></div>
+            <div><span class="dt">Azimut Matahari</span><div class="dd" id="det-matahari-az">--</div></div>
+            <div><span class="dt">Tinggi Matahari</span><div class="dd" id="det-matahari-alt">--</div></div>
+          </div>
+        </article>
       </div>
     </div>
-
-    <div class="status-box">
-      <div class="kiblat-besar" id="derajat">0°</div>
-      <div class="kiblat-arah" id="arah">--</div>
-      <div class="sensor-note" id="status">Meminta lokasi…</div>
-    </div>
-
-    <div style="margin-top:14px;display:flex;gap:10px;justify-content:center">
-      <button class="btn btn-primary btn-sm" id="btn-ulas">Ulangi Perhitungan</button>
-    </div>
   </div>
+
+  <section class="verifikasi">
+    <h2>Rashdul kiblat: verifikasi tanpa alat ukur</h2>
+    <p>Cara memastikan arah kiblat tanpa kompas atau aplikasi, hanya dengan bayangan benda tegak dan waktu resmi.</p>
+    <div class="verifikasi-steps">
+      <div class="step">
+        <div class="nomor">1</div>
+        <h4>Siapkan benda tegak</h4>
+        <p>Pasang stik atau tombak tegak lurus di tanah rata, di tempat terbuka dari halangan (bebas bayangan bangunan dan pohon).</p>
+      </div>
+      <div class="step">
+        <div class="nomor">2</div>
+        <h4>Samakan waktu resmi</h4>
+        <p>Atur jam sesuai waktu resmi lokasi Anda (WIB / WITA / WIT). Lihat jadwal rashdul di kartu di atas.</p>
+      </div>
+      <div class="step">
+        <div class="nomor">3</div>
+        <h4>Tarik garis dari bayangan</h4>
+        <p>Saat tiba jam rashdul, gambarkan garis dari pangkal stik ke ujung bayangannya: garis itu adalah arah kiblat.</p>
+      </div>
+    </div>
+  </section>
 </div>
 
 <footer>
   <div class="footer-inner">
     <div class="footer-brand">SALATIFY</div>
-    <div class="footer-dev">Smart Islamic Companion · Hasan, Luqman, Riza, dan Wisnu</div>
+    <div class="footer-dev">Smart Islamic Companion &middot; Hasan, Luqman, Riza, dan Wisnu</div>
   </div>
 </footer>
 
 <div id="salatify-toast" class="toast"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script type="module">
-  import { api } from '/static/js/api.js?v=5';
-  import { toast, setupNavbar, setupAuthLinks, setupKembaliDashboard } from '/static/js/app.js?v=5';
+  import { toast, setupNavbar, setupAuthLinks, setupKembaliDashboard } from '/static/js/app.js?v=6';
+  import {
+    bearingKiblat, haversineKm, dms, formatDMS, arahAngin16, normalizeAngle, angleDiff,
+    cariRashdul, posisiMatahari, zonaDariBujur, formatHM,
+  } from '../static/js/qibla-calc.js?v=6';
   setupNavbar(); setupAuthLinks(); setupKembaliDashboard();
 
-  const elKompas = document.getElementById('kompas-wrap');
-  const elDial = document.getElementById('dial');
-  const elJarum = document.getElementById('jarum');
-  const elDerajat = document.getElementById('derajat');
-  const elArah = document.getElementById('arah');
-  const elStatus = document.getElementById('status');
+  const KAABAH = { lat: 21.4225, lon: 39.8262 };
+
+  /* ---------- elemen ---------- */
+  const elChip = document.getElementById('lokasi-chip');
   const elLokasi = document.getElementById('lokasi-teks');
-  const btnUlas = document.getElementById('btn-ulas');
+  const elProvinsi = document.getElementById('provinsi');
+  const elKab = document.getElementById('kabkota');
+  const elKec = document.getElementById('kecamatan');
+  const elCariKec = document.getElementById('cari-kecamatan');
+  const elCatatan = document.getElementById('koord-catatan');
+  const elLat = document.getElementById('lat');
+  const elLon = document.getElementById('lon');
+  const elWaktu = document.getElementById('waktu-pengamatan');
+  const elBesar = document.getElementById('derajat-besar');
+  const elDms = document.getElementById('dms');
+  const elArah = document.getElementById('arah-large');
+  const elStatus = document.getElementById('status-live');
+  const elRashWaktu = document.getElementById('rashdul-waktu');
+  const elRashZona = document.getElementById('rashdul-zona');
+  const elRashDet = document.getElementById('rashdul-detail');
+  const elRashNone = document.getElementById('rashdul-none');
+  const det = {
+    koord: document.getElementById('det-koord'),
+    wilayah: document.getElementById('det-wilayah'),
+    azimut: document.getElementById('det-azimut'),
+    arah: document.getElementById('det-arah'),
+    tanggal: document.getElementById('det-tanggal'),
+    jarak: document.getElementById('det-jarak'),
+    mhAz: document.getElementById('det-matahari-az'),
+    mhAlt: document.getElementById('det-matahari-alt'),
+  };
 
-  let bearing = 0;   // arah kiblat dari Utara (derajat)
-  let heading = 0;   // arah hadap perangkat relatif Utara (derajat)
+  /* ---------- state ---------- */
+  let state = {
+    lat: -6.2, lon: 106.8, nama: 'Jakarta', tz: 7, tzLabel: 'WIB', tingkat: 'provinsi',
+    tanggal: '', waktu: '00:00',
+  };
+  let provinsiCache = {};
+  let map = null;
+  let layerJalan = null;
+  let layerSatelit = null;
+  let markerUser = null, markerKaabah = null, lineKiblat = null;
+  let kompasHeading = 0;
+  let sensorAktif = false;
+  let sensorTimer = null;
 
-  // Bangun skala tick (tiap 2°, tebal tiap 10°) dan label N/E/S/W di dalam dial.
-  function bangunSkala(){
-    const dial = elDial;
-    for(let a = 0; a < 360; a += 2){
-      const major = (a % 10 === 0);
-      const tick = document.createElement('div');
-      tick.className = 'tick';
-      tick.style.height = major ? '16px' : '8px';
-      tick.style.width = major ? '2.5px' : '1px';
-      tick.style.background = major ? 'rgba(18,63,50,0.85)' : 'rgba(18,63,50,0.45)';
-      tick.style.transform = `rotate(${a}deg) translateY(-118px)`;
-      dial.appendChild(tick);
+  /* ---------- kompas SVG ---------- */
+  const svg = document.querySelector('.kompas-svg');
+  const gTicks = document.getElementById('ticks');
+  const gLabels = document.getElementById('labels');
+  const gDots = document.getElementById('dots');
+
+  function warna(nama){
+    return getComputedStyle(document.documentElement).getPropertyValue(nama).trim() || '#000';
+  }
+  function titik(az, r){
+    const a = (az - 90) * Math.PI / 180;
+    return { x: 130 + r * Math.cos(a), y: 130 + r * Math.sin(a) };
+  }
+  function bangunSkalaKompas(){
+    gTicks.innerHTML = ''; gLabels.innerHTML = '';
+    for (let az = 0; az < 360; az += 10) {
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      const p1 = titik(az, 96), p2 = titik(az, 112);
+      line.setAttribute('x1', p1.x); line.setAttribute('y1', p1.y);
+      line.setAttribute('x2', p2.x); line.setAttribute('y2', p2.y);
+      line.setAttribute('class', 'kompas-tick' + (az % 30 === 0 ? ' major' : ''));
+      gTicks.appendChild(line);
     }
-    const labels = [
-      {t:'N', cls:'label n', ang:-90},
-      {t:'E', cls:'label e', ang:  0},
-      {t:'S', cls:'label s', ang: 90},
-      {t:'W', cls:'label w', ang:180},
+    const pas = [
+      { az: 0, t: 'U' }, { az: 90, t: 'T' }, { az: 180, t: 'S' }, { az: 270, t: 'B' },
     ];
-    labels.forEach(({t, cls, ang})=>{
-      const span = document.createElement('span');
-      span.className = cls;
-      span.textContent = t;
-      span.style.transform = `rotate(${ang}deg) translateY(-104px)`;
-      dial.appendChild(span);
+    pas.forEach(({ az, t }) => {
+      const p = titik(az, 128);
+      const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      txt.setAttribute('x', p.x); txt.setAttribute('y', p.y);
+      txt.setAttribute('class', 'kompas-label');
+      txt.setAttribute('fill', warna('--text'));
+      txt.textContent = t;
+      gLabels.appendChild(txt);
     });
   }
-  bangunSkala();
+  bangunSkalaKompas();
 
-  function putar(){
-    // Dial berputar berlawanan arah hadap perangkat agar N selalu Utara.
-    elDial.style.transform = `rotate(${-heading}deg)`;
-    // Jarum diputar sebesar bearing di dalam grup dial.
-    elJarum.style.transform = `translate(-50%,-100%) rotate(${bearing}deg)`;
+  function titikDot(id, az, r, cls){
+    let el = document.getElementById(id);
+    if (!el) {
+      el = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      el.setAttribute('id', id);
+      el.setAttribute('r', '6');
+      el.setAttribute('class', 'kompas-dot ' + cls);
+      gDots.appendChild(el);
+    }
+    const p = titik(az, r);
+    el.setAttribute('cx', p.x); el.setAttribute('cy', p.y);
+    return el;
   }
 
-  async function hitung(lat, lon){
-    elStatus.textContent = 'Menghitung…';
-    elLokasi.textContent = lat.toFixed(4) + ', ' + lon.toFixed(4);
-    try{
-      const res = await qibla.hitung({ latitude: lat, longitude: lon });
-      bearing = res.derajat;
-      elDerajat.textContent = res.derajat + '°';
-      elArah.textContent = res.arah;
-      elStatus.textContent = 'Lokasi: ' + lat.toFixed(4) + ', ' + lon.toFixed(4);
-      putar();
-    }catch(err){
-      elStatus.textContent = 'Gagal: ' + err.message;
-      toast(err.message, 'error');
+  /* ---------- peta ---------- */
+  const elMapError = document.getElementById('map-error');
+  function tampilkanMapError(msg){
+    elMapError.textContent = msg;
+    elMapError.style.display = msg ? '' : 'none';
+  }
+
+  function initMap(lat, lon){
+    if (typeof L === 'undefined') {
+      tampilkanMapError('Peta tidak dapat dimuat (perpustakaan Leaflet gagal dimuat).');
+      return;
+    }
+    tampilkanMapError(null);
+    const el = document.getElementById('map');
+    if (map) {
+      map.remove();
+      markerUser = null; markerKaabah = null; lineKiblat = null;
+    }
+    layerJalan = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
+    });
+    layerSatelit = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19, attribution: '&copy; Esri'
+    });
+    layerJalan.on('tileerror', () => tampilkanMapError('Gagal memuat tile peta (periksa koneksi internet).'));
+    layerSatelit.on('tileerror', () => tampilkanMapError('Gagal memuat tile satelit (periksa koneksi internet).'));
+
+    map = L.map('map', { layers: [layerJalan], zoomControl: true, touchZoom: true, scrollWheelZoom: false });
+    map.setView([lat, lon], 11);
+
+    markerUser = L.circleMarker([lat, lon], { color: '#1B5E46', fillColor: '#ffffff', fillOpacity: 0.9, radius: 8, weight: 2 })
+      .addTo(map).bindTooltip('Lokasi Anda', { permanent: false, direction: 'top', offset: [0, -10] });
+    markerKaabah = L.marker([KAABAH.lat, KAABAH.lon], { title: 'Ka\'bah, Makkah' }).addTo(map);
+
+    const jarakKm = haversineKm(lat, lon);
+    const labelKaabah = 'Ka\'bah, Makkah &#x00B7; ' + jarakKm.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' km';
+    markerKaabah.bindTooltip(labelKaabah, { permanent: true, direction: 'bottom', offset: [0, 10], opacity: 1 }).openTooltip();
+
+    fitRute(lat, lon);
+    setTimeout(() => map.invalidateSize(), 0);
+    window.addEventListener('resize', () => { if (map) map.invalidateSize(); }, { passive: true });
+  }
+
+  document.getElementById('btn-tipe-peta').onclick = () => {
+    if (!map) return;
+    const sat = map.hasLayer(layerSatelit);
+    if (sat) { map.removeLayer(layerSatelit); map.addLayer(layerJalan); document.getElementById('btn-tipe-peta').textContent = 'Peta Jalan'; }
+    else { map.removeLayer(layerJalan); map.addLayer(layerSatelit); document.getElementById('btn-tipe-peta').textContent = 'Satelit'; }
+    map.invalidateSize();
+  };
+  document.getElementById('btn-fokus').onclick = () => { if (map) fitRute(state.lat, state.lon); };
+
+  function fitRute(lat, lon){
+    if (!map) return;
+    map.flyTo([lat, lon], 11, { duration: 0 });
+    const bounds = L.latLngBounds([lat, lon], [KAABAH.lat, KAABAH.lon]);
+    const pad = window.innerWidth < 480 ? 60 : 80;
+    map.fitBounds(bounds, { padding: [pad, pad], maxZoom: 9 });
+    gambarRute(lat, lon);
+  }
+
+  function interpolasiGreatCircle(lat1, lon1, lat2, lon2, n = 40){
+    const p1 = lat1 * Math.PI / 180, l1 = lon1 * Math.PI / 180;
+    const p2 = lat2 * Math.PI / 180, l2 = lon2 * Math.PI / 180;
+    const d = Math.acos(Math.max(-1, Math.min(1, Math.sin(p1) * Math.sin(p2) + Math.cos(p1) * Math.cos(p2) * Math.cos(l2 - l1))));
+    if (d < 1e-9) return [[lat1, lon1]];
+    const pts = [];
+    for (let i = 0; i <= n; i++) {
+      const f = i / n;
+      const A = Math.sin((1 - f) * d) / Math.sin(d);
+      const B = Math.sin(f * d) / Math.sin(d);
+      const x = A * Math.cos(p1) * Math.cos(l1) + B * Math.cos(p2) * Math.cos(l2);
+      const y = A * Math.cos(p1) * Math.sin(l1) + B * Math.cos(p2) * Math.sin(l2);
+      const z = A * Math.sin(p1) + B * Math.sin(p2);
+      const lat = Math.atan2(z, Math.sqrt(x * x + y * y)) * 180 / Math.PI;
+      const lon = Math.atan2(y, x) * 180 / Math.PI;
+      pts.push([lat, lon]);
+    }
+    return pts;
+  }
+
+  function gambarRute(lat, lon){
+    if (lineKiblat) { map.removeLayer(lineKiblat); lineKiblat = null; }
+    const pts = interpolasiGreatCircle(lat, lon, KAABAH.lat, KAABAH.lon);
+    lineKiblat = L.polyline(pts, { color: '#C9A44C', weight: 3, opacity: 0.9, dashArray: '6, 8' }).addTo(map);
+  }
+
+  /* ---------- perhitungan & tampilan ---------- */
+  function fmtTanggal(iso){ return iso; } // 'YYYY-MM-DD'
+  function formatTanggalID(iso){
+    const [y, mo, d] = iso.split('-').map(Number);
+    return new Date(Date.UTC(y, mo - 1, d)).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  function coordLabel(lat, lon){
+    const latDir = lat >= 0 ? 'LU' : 'LS';
+    const lonDir = lon >= 0 ? 'BT' : 'BB';
+    const { d: d1 } = dms(Math.abs(lat));
+    const { d: d2, m: m2, s: s2 } = dms(Math.abs(lon));
+    return `${Math.abs(lat).toFixed(4)}\u00B0 ${latDir}, ${Math.abs(lon).toFixed(4)}\u00B0 ${lonDir}`;
+  }
+  function coordDMS(lat, lon){
+    const a = dms(Math.abs(lat));
+    const b = dms(Math.abs(lon));
+    const ld = lat >= 0 ? 'LU' : 'LS';
+    const od = lon >= 0 ? 'BT' : 'BB';
+    return `${a.d}\u00B0${String(a.m).padStart(2,'0')}'${String(a.s).padStart(2,'0')}" ${ld} \u00B7 ${b.d}\u00B0${String(b.m).padStart(2,'0')}'${String(b.s).padStart(2,'0')}" ${od}`;
+  }
+
+  function hitungSemua(){
+    const { lat, lon, nama, tzLabel, tanggal, waktu } = state;
+    const bearing = bearingKiblat(lat, lon);
+    const jarak = haversineKm(lat, lon);
+
+    elBesar.textContent = bearing.toFixed(2) + '°';
+    elDms.textContent = formatDMS(bearing);
+    const arahTe = arahAngin16(bearing);
+    elArah.textContent = arahTe;
+    elLokasi.textContent = coordLabel(lat, lon);
+    elChip.querySelector('span:nth-child(2)').textContent = `${nama} ${tzLabel}`;
+    elStatus.textContent = `Koordinat ${coordLabel(lat, lon)} — azimut kiblat ${bearing.toFixed(2)}\u00B0 (${arahTe}).`;
+
+    // kompas dot
+    titikDot('dot-kiblat', bearing, 84, 'dot-kiblat');
+
+    // matahari pada waktu pengamatan
+    const [y, mo, d] = tanggal.split('-').map(Number);
+    const [hh, mm] = waktu.split(':').map(Number);
+    const lokalMs = Date.UTC(y, mo - 1, d, hh, mm, 0); // treated as UTC ms, then shifted by tz below
+    const utcMs = lokalMs - state.tz * 3600000;
+    const when = new Date(utcMs);
+    const p = posisiMatahari(when, lat, lon);
+    titikDot('dot-matahari', p.az, 84, 'dot-matahari' + (p.alt <= 0 ? ' dibawah' : ''));
+    document.getElementById('dot-matahari').classList.toggle('dibawah', p.alt <= 0);
+
+    det.koord.textContent = coordDMS(lat, lon);
+    det.wilayah.textContent = nama;
+    det.azimut.textContent = bearing.toFixed(2) + '°';
+    det.arah.textContent = arahTe;
+    det.tanggal.textContent = formatTanggalID(tanggal) + ', ' + waktu + ' ' + tzLabel;
+    det.jarak.textContent = jarak.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' km';
+    det.mhAz.textContent = p.az.toFixed(1) + '° (' + arahAngin16(p.az) + ')';
+    det.mhAlt.textContent = p.alt.toFixed(1) + '°';
+
+    // rashdul
+    const rash = cariRashdul(tanggal, lat, lon, state.tz, bearing);
+    elRashNone.style.display = rash.found ? 'none' : 'block';
+    if (rash.found) {
+      elRashWaktu.innerHTML = rash.waktu + ' <span class="zona">' + rash.zone.label + '</span>';
+      elRashDet.textContent = 'Tinggi Matahari ' + rash.tinggiMatahari.toFixed(1) + '\u00B0 \u00B7 azimut ' + rash.derajatMatahari.toFixed(1) + '° (' + rash.arahMatahari + ')';
+    } else {
+      elRashWaktu.textContent = '--:--';
+      elRashZona.textContent = '';
+      elRashDet.textContent = rash.alasan;
+    }
+
+    // peta
+    if (map) {
+      map.setView([lat, lon], map.getZoom());
+      markerUser.setLatLng([lat, lon]);
+      markerKaabah.setLatLng([KAABAH.lat, KAABAH.lon]);
+      const jarakKm2 = haversineKm(lat, lon);
+      markerKaabah.bindTooltip('Ka\'bah, Makkah &#x00B7; ' + jarakKm2.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' km', { permanent: true, direction: 'bottom', offset: [0, 10], opacity: 1 });
+      gambarRute(lat, lon);
     }
   }
 
-  // Ambil lokasi via Geolocation API browser
-  if(navigator.geolocation){
-    navigator.geolocation.getCurrentPosition(
-      (pos)=> hitung(pos.coords.latitude, pos.coords.longitude),
-      (err)=>{
-        elStatus.textContent = 'GPS tidak aktif, gunakan lokasi default Jakarta.';
-        hitung(-6.2, 106.8);
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
-  } else {
-    hitung(-6.2, 106.8);
+  function aturWaktuDefault(){
+    const now = new Date();
+    const offset = state.tz;
+    const lokal = new Date(now.getTime() + offset * 3600000);
+    const y = lokal.getUTCFullYear(), mo = String(lokal.getUTCMonth() + 1).padStart(2, '0'), dd = String(lokal.getUTCDate()).padStart(2, '0');
+    const hh = String(lokal.getUTCHours()).padStart(2, '0'), mi = String(lokal.getUTCMinutes()).padStart(2, '0');
+    if (!elWaktu.value) elWaktu.value = `${y}-${mo}-${dd}T${hh}:${mi}`;
+    state.tanggal = `${y}-${mo}-${dd}`;
+    state.waktu = `${hh}:${mi}`;
   }
 
-  // Sensor orientasi perangkat (DeviceOrientationEvent)
-  if(window.DeviceOrientationEvent){
-    window.addEventListener('deviceorientation', (e)=>{
-      let headingRaw = e.webkitCompassHeading;
-      if(headingRaw === null || headingRaw === undefined) headingRaw = e.alpha;
-      if(headingRaw !== null && headingRaw !== undefined){
-        heading = ((360 - headingRaw) % 360 + 360) % 360;
-        putar();
-      }
+  /* ---------- data wilayah ---------- */
+  let provinsiList = [];
+  async function muatProvinsi(){
+    const btnRetry = document.getElementById('btn-retry-provinsi');
+    const elErr = document.getElementById('provinsi-error');
+    btnRetry.style.display = 'none'; elErr.style.display = 'none';
+    try {
+      const res = await fetch('/static/data/wilayah/provinsi.json?v=6');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (!Array.isArray(data)) throw new Error('Format data provinsi tidak valid');
+      provinsiList = data;
+      elProvinsi.innerHTML = '<option value="">Pilih provinsi</option>';
+      data.forEach((p) => {
+        const o = document.createElement('option'); o.value = p.id; o.textContent = p.nama + ' (' + p.tzLabel + ')';
+        elProvinsi.appendChild(o);
+      });
+      elProvinsi.disabled = false;
+    } catch (e) {
+      console.error('muatProvinsi gagal:', e);
+      elProvinsi.innerHTML = '<option value="">Pilih provinsi</option>';
+      btnRetry.style.display = 'inline-block';
+      elErr.textContent = 'Gagal memuat daftar provinsi: ' + e.message;
+      elErr.style.display = 'inline';
+      toast('Gagal memuat daftar provinsi', 'error');
+    }
+  }
+  document.getElementById('btn-retry-provinsi').onclick = () => muatProvinsi();
+
+  let kabCache = {};
+  async function muatKabupaten(idProv){
+    elKab.innerHTML = '<option>Memuat…</option>'; elKab.disabled = true;
+    elKec.innerHTML = '<option>Pilih kabupaten dulu</option>'; elKec.disabled = true;
+    elCariKec.disabled = true; elCariKec.value = '';
+    if (kabCache[idProv]) { terapkanKabupaten(kabCache[idProv]); return kabCache[idProv]; }
+    try {
+      const res = await fetch(`/static/data/wilayah/p/${idProv}.json?v=6`);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      kabCache[idProv] = data;
+      terapkanKabupaten(data);
+      return data;
+    } catch (e) {
+      console.error('muatKabupaten gagal:', e);
+      elKab.innerHTML = '<option>Gagal memuat</option>';
+      toast('Gagal memuat kabupaten/kota', 'error');
+      return null;
+    }
+  }
+  function terapkanKabupaten(data){
+    elKab.innerHTML = '<option value="">Pilih kabupaten/kota</option>';
+    data.kabupaten.forEach((k) => {
+      const o = document.createElement('option'); o.value = k.id; o.textContent = k.nama + ' (' + k.tzLabel + ')';
+      o.dataset.lat = k.lat; o.dataset.lon = k.lng; o.dataset.nama = k.nama; o.dataset.tz = k.tz; o.dataset.tzLabel = k.tzLabel;
+      elKab.appendChild(o);
     });
-  } else {
-    elStatus.textContent += ' | Sensor orientasi tidak tersedia.';
+    elKab.disabled = false;
+    elCatatan.textContent = 'Pilih provinsi, lalu kabupaten/kota.';
   }
 
-  btnUlas.onclick = ()=>{
-    if(navigator.geolocation){
-      navigator.geolocation.getCurrentPosition(
-        (pos)=> hitung(pos.coords.latitude, pos.coords.longitude),
-        ()=> hitung(-6.2, 106.8));
+  function muatKecamatan(idKab){
+    const idProv = elProvinsi.value;
+    const data = kabCache[idProv];
+    const kab = data && data.kabupaten.find((k) => k.id === idKab);
+    elKec.innerHTML = '<option value="">Kecamatan (opsional)</option>';
+    if (kab && kab.kecamatan && kab.kecamatan.length) {
+      kab.kecamatan.forEach((k) => {
+        const o = document.createElement('option'); o.value = k.id; o.textContent = k.nama;
+        o.dataset.lat = k.lat; o.dataset.lon = k.lng; o.dataset.nama = k.nama;
+        elKec.appendChild(o);
+      });
+      elKec.disabled = false; elCariKec.disabled = false;
+      elCatatan.textContent = `Koordinat fallback: kabupaten/kota ${kab.nama} (koordinat kecamatan belum tersedia).`;
     } else {
-      hitung(-6.2, 106.8);
+      elKec.disabled = true; elCariKec.disabled = true;
+      elCatatan.textContent = 'Koordinat tingkat kabupaten/kota (data kecamatan tidak tersedia di sini).';
+    }
+    elCariKec.value = '';
+  }
+
+  function filterKecamatan(){
+    const q = elCariKec.value.toLowerCase();
+    for (const o of elKec.options) {
+      if (o.value === '') continue;
+      o.style.display = o.textContent.toLowerCase().includes(q) ? '' : 'none';
+    }
+  }
+
+  function pilihWilayah(lat, lon, nama, tz, tzLabel, tingkat, catatan){
+    state.lat = lat; state.lon = lon; state.nama = nama; state.tz = tz; state.tzLabel = tzLabel; state.tingkat = tingkat;
+    elCatatan.textContent = catatan || '';
+    aturWaktuDefault();
+    hitungSemua();
+    if (map) map.invalidateSize();
+  }
+
+  /* ---------- deteksi wilayah otomatis dari GPS ---------- */
+  function diDalamIndonesia(lat, lon){
+    return lat >= -11 && lat <= 7 && lon >= 94 && lon <= 142;
+  }
+  function provinsiTerdekat(lat, lon){
+    let best = null;
+    for (const p of provinsiList){
+      const j = haversineKm(lat, lon, p.lat, p.lng);
+      if (best === null || j < best.jarak) best = { provinsi: p, jarak: j };
+    }
+    return best;
+  }
+  async function cariWilayahTerdekat(lat, lon){
+    const inside = diDalamIndonesia(lat, lon) || (provinsiList.length ? provinsiTerdekat(lat, lon).jarak < 300 : false);
+    if (!inside) return { inside: false };
+    const bestProv = provinsiTerdekat(lat, lon);
+    const data = await muatKabupaten(bestProv.provinsi.id);
+    if (!data) return { inside: true, provinsi: bestProv.provinsi, jarak: bestProv.jarak };
+    let bestKab = null;
+    data.kabupaten.forEach((k) => {
+      const j = haversineKm(lat, lon, k.lat, k.lng);
+      if (bestKab === null || j < bestKab.jarak) bestKab = { kabupaten: k, jarak: j };
+    });
+    let bestKec = null;
+    if (bestKab && bestKab.kabupaten.kecamatan && bestKab.kabupaten.kecamatan.length) {
+      bestKab.kabupaten.kecamatan.forEach((k) => {
+        const j = haversineKm(lat, lon, k.lat, k.lng);
+        if (bestKec === null || j < bestKec.jarak) bestKec = { kecamatan: k, jarak: j };
+      });
+    }
+    return { inside: true, provinsi: bestProv.provinsi, kabupaten: bestKab ? bestKab.kabupaten : null, kecamatan: bestKec ? bestKec.kecamatan : null, jarakProv: bestProv.jarak };
+  }
+  async function setWilayahOtomatis(lat, lon){
+    const hasil = await cariWilayahTerdekat(lat, lon);
+    const z = zonaDariBujur(lon);
+    if (!hasil.inside) {
+      pilihWilayah(lat, lon, lat.toFixed(4) + ', ' + lon.toFixed(4), z.offset, z.label, 'gps', 'Di luar wilayah Indonesia — hitung kiblat tetap berlaku.');
+      elLokasi.textContent = coordLabel(lat, lon);
+      elChip.querySelector('span:nth-child(2)').textContent = 'Di luar wilayah Indonesia ' + z.label;
+      det.wilayah.textContent = 'Di luar wilayah Indonesia';
+      toast('Lokasi di luar wilayah Indonesia', 'error');
+      return;
+    }
+    const p = hasil.provinsi;
+    elProvinsi.value = p.id;
+    await muatKabupaten(p.id);
+    const kab = hasil.kabupaten;
+    if (kab) {
+      elKab.value = kab.id;
+      await muatKecamatan(kab.id);
+      const kec = hasil.kecamatan;
+      if (kec) {
+        elKec.value = kec.id;
+        pilihWilayah(kec.lat, kec.lng, kec.nama + ' (' + kab.nama + ')', z.offset, z.label, 'kecamatan', 'Terdeteksi dari GPS, bisa diubah');
+        det.wilayah.textContent = kec.nama + ', ' + kab.nama + ', ' + p.nama;
+        elChip.querySelector('span:nth-child(2)').textContent = kec.nama + ', ' + kab.nama + ' ' + z.label;
+        elLokasi.textContent = coordLabel(kec.lat, kec.lng);
+      } else {
+        pilihWilayah(kab.lat, kab.lng, kab.nama + ' (' + p.nama + ')', z.offset, z.label, 'kabupaten', 'Terdeteksi dari GPS (kecamatan tidak tersedia), bisa diubah');
+        det.wilayah.textContent = kab.nama + ', ' + p.nama;
+        elChip.querySelector('span:nth-child(2)').textContent = kab.nama + ' ' + z.label;
+        elLokasi.textContent = coordLabel(kab.lat, kab.lng);
+      }
+    } else {
+      pilihWilayah(p.lat, p.lng, p.nama, z.offset, z.label, 'provinsi', 'Terdeteksi dari GPS, bisa diubah');
+      det.wilayah.textContent = p.nama;
+      elChip.querySelector('span:nth-child(2)').textContent = p.nama + ' ' + z.label;
+      elLokasi.textContent = coordLabel(p.lat, p.lng);
+    }
+    toast('Wilayah terdeteksi dari GPS');
+  }
+
+  /* ---------- tombol & interaksi ---------- */
+  document.getElementById('tab-wilayah-btn').onclick = () => {
+    document.getElementById('tab-wilayah-btn').setAttribute('aria-selected', 'true');
+    document.getElementById('tab-manual-btn').setAttribute('aria-selected', 'false');
+    document.getElementById('tab-wilayah').removeAttribute('hidden');
+    document.getElementById('tab-manual').setAttribute('hidden', '');
+  };
+  document.getElementById('tab-manual-btn').onclick = () => {
+    document.getElementById('tab-manual-btn').setAttribute('aria-selected', 'true');
+    document.getElementById('tab-wilayah-btn').setAttribute('aria-selected', 'false');
+    document.getElementById('tab-manual').removeAttribute('hidden');
+    document.getElementById('tab-wilayah').setAttribute('hidden', '');
+  };
+
+  document.getElementById('btn-gps').onclick = async () => {
+    const st = document.getElementById('gps-status');
+    if (!navigator.geolocation) { st.textContent = 'Geolocation tidak didukung peramban ini.'; return; }
+    st.textContent = 'Mencari lokasi…';
+    try {
+      const pos = await new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+      });
+      st.textContent = 'Lokasi diterima.';
+      const { latitude, longitude } = pos.coords;
+      await setWilayahOtomatis(latitude, longitude);
+      toast('Lokasi diterima');
+    } catch (err) {
+      console.error('GPS gagal:', err);
+      let msg = 'Gagal mengambil lokasi.';
+      if (err.code === 1) msg = 'Izin lokasi ditolak. Silakan pilih wilayah secara manual atau coba lagi.';
+      else if (err.code === 2) msg = 'Lokasi tidak tersedia.';
+      else if (err.code === 3) msg = 'Waktu tunggu lokasi habis. Coba lagi atau pilih secara manual.';
+      else if (err.message) msg = 'Gagal mengambil lokasi: ' + err.message;
+      st.textContent = msg;
+      elStatus.textContent = msg;
+      toast(msg, 'error');
     }
   };
+
+  elProvinsi.onchange = (e) => {
+    const id = e.target.value;
+    if (!id) { elKab.innerHTML = '<option>Pilih provinsi dulu</option>'; elKab.disabled = true; return; }
+    muatKabupaten(id);
+  };
+  elKab.onchange = (e) => {
+    const id = e.target.value;
+    if (!id) { elKec.innerHTML = '<option>Pilih kabupaten dulu</option>'; elKec.disabled = true; elCariKec.disabled = true; return; }
+    const sel = elKab.options[elKab.selectedIndex];
+    pilihWilayah(Number(sel.dataset.lat), Number(sel.dataset.lon), sel.dataset.nama, Number(sel.dataset.tz), sel.dataset.tzLabel, 'kabupaten',
+      'Koordinat pusat kabupaten/kota.');
+    muatKecamatan(id);
+  };
+  elKec.onchange = (e) => {
+    const id = e.target.value;
+    if (!id) return;
+    const o = elKec.options[elKec.selectedIndex];
+    pilihWilayah(Number(o.dataset.lat), Number(o.dataset.lon), o.dataset.nama, state.tz, state.tzLabel, 'kecamatan',
+      'Koordinat tingkat kecamatan.');
+  };
+  elCariKec.oninput = filterKecamatan;
+
+  elLat.oninput = elLon.oninput = () => {
+    const lat = Number(elLat.value), lon = Number(elLon.value);
+    if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lon) || lon < -180 || lon > 180) {
+      elCatatan.textContent = 'Masukkan koordinat yang valid (lintang -90&#8211;90, bujur -180&#8211;180).';
+      return;
+    }
+    const z = zonaDariBujur(lon);
+    pilihWilayah(lat, lon, lat.toFixed(4) + ', ' + lon.toFixed(4), z.offset, z.label, 'manual', 'Koordinat yang Anda masukkan.');
+  };
+
+  elWaktu.onchange = () => {
+    const [tgl, wkt] = elWaktu.value.split('T');
+    state.tanggal = tgl; state.waktu = wkt;
+    hitungSemua();
+  };
+
+  /* sensor kompas (opsional) */
+  const btnSensor = document.getElementById('btn-sensor');
+  const elSensor = document.getElementById('sensor-dot');
+  const elSensorTeks = document.getElementById('sensor-teks');
+  function sensorUpdate(heading){
+    kompasHeading = heading;
+    const dial = document.querySelector('.kompas-svg');
+    dial.style.transform = `rotate(${-heading}deg)`;
+    document.querySelector('.kompas-wrap').style.transform = '';
+    elSensorTeks.textContent = 'Mengikuti arah hadap (' + heading.toFixed(0) + '\u00B0)';
+    elSensor.classList.remove('sensor-off');
+  }
+  function sensorMatikan(){
+    sensorAktif = false; kompasHeading = 0;
+    document.querySelector('.kompas-svg').style.transform = '';
+    elSensor.classList.add('sensor-off');
+    elSensorTeks.textContent = 'Referensi Utara (statis)';
+    btnSensor.textContent = 'Aktifkan sensor kompas';
+    hitungSemua();
+  }
+  btnSensor.onclick = async () => {
+    if (sensorAktif) { sensorMatikan(); return; }
+    if (!window.DeviceOrientationEvent) { toast('Sensor orientasi tidak tersedia di peramban ini.', 'error'); return; }
+    try {
+      if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+        const perm = await DeviceOrientationEvent.requestPermission();
+        if (perm !== 'granted') { toast('Izin sensor kompas tidak diberikan.', 'error'); return; }
+      }
+      sensorAktif = true;
+      btnSensor.textContent = 'Nonaktifkan sensor kompas';
+      elSensor.classList.remove('sensor-off');
+      window.addEventListener('deviceorientation', (e) => {
+        let heading = e.webkitCompassHeading;
+        if (heading === null || heading === undefined) heading = e.alpha;
+        if (heading === null || heading === undefined) return;
+        heading = normalizeAngle(heading);
+        sensorUpdate(heading);
+      });
+      toast('Sensor kompas aktif — putarkan peramban terhadap kiblat.', 'success');
+    } catch (err) {
+      console.error('Sensor kompas gagal:', err);
+      toast('Gagal mengaktifkan sensor kompas: ' + err.message, 'error');
+    }
+  };
+
+  /* inisialisasi */
+  function initQibla(){
+    muatProvinsi();
+    aturWaktuDefault();
+    initMap(state.lat, state.lon);
+    hitungSemua();
+  }
+  initQibla();
+
 </script>
 </body>
 </html>

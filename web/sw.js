@@ -1,4 +1,4 @@
-const CACHE_NAME = 'salatify-v9';
+const CACHE_NAME = 'salatify-v11';
 const ASSETS = [
   '/web/index.html',
   '/web/login.html',
@@ -14,6 +14,7 @@ const ASSETS = [
   '/static/css/style.css',
   '/static/js/api.js',
   '/static/js/app.js',
+  '/static/js/qibla-calc.js',
   '/static/images/logo.png',
   '/static/images/logo-192.png',
   '/static/images/logo-512.png'
